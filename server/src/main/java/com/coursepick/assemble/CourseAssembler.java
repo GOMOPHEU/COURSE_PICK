@@ -208,7 +208,7 @@ public class CourseAssembler {
             case "이동 시간 한도 초과" -> "travel";
             case "남은 시간 부족" -> "time";
             case "구글 확인 한도 초과", "구글 조회 실패", "구글 매칭 실패", "영업시간 확인 불가" -> "unknownHours";
-            case "방문 시각에 영업 안 함" -> "notOpen";
+            case "방문 시각에 영업 안 함", "기본 영업시간 밖" -> "notOpen";
             case "폐업 또는 휴업" -> "closed";
             default -> "excluded";
         };
@@ -790,6 +790,9 @@ public class CourseAssembler {
         }
         if (!"CHECK_HOURS".equals(decision)) {
             if (strict) {
+                if (result.official() == null && hasDefaultHours(e, theme)) {
+                    return assumeDefaultHours(ctx, e, theme);
+                }
                 ctx.reject(theme, id, "구글 매칭 실패");
                 return null;
             }
@@ -806,11 +809,49 @@ public class CourseAssembler {
         }
         if (!"OPEN".equals(response.openCheck()) && !lenient
                 && planning.path("requireKnownHours").asBoolean(false)) {
+            if (result.official() == null && hasDefaultHours(e, theme)) {
+                return assumeDefaultHours(ctx, e, theme);
+            }
             ctx.reject(theme, id, "영업시간 확인 불가");
             return null;
         }
         String status = "OPEN".equals(response.openCheck()) ? "confirmed" : "unknown";
         return e.verified(status, response.rating(), response.userRatingCount());
+    }
+
+    private boolean hasDefaultHours(Eligible e, String theme) {
+        JsonNode rule = settings.root().path("defaultHours");
+        if (!theme.equals(rule.path("theme").asText("culture"))) {
+            return false;
+        }
+        String name = e.place().name().toLowerCase();
+        for (JsonNode k : rule.path("excludeNameContains")) {
+            if (name.contains(k.asText().toLowerCase())) {
+                return false;
+            }
+        }
+        for (JsonNode k : rule.path("categoryContains")) {
+            if (e.place().categoryName().contains(k.asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Eligible assumeDefaultHours(Context ctx, Eligible e, String theme) {
+        JsonNode rule = settings.root().path("defaultHours");
+        int open = toMinutes(rule.path("open").asText("12:00"));
+        int close = toMinutes(rule.path("close").asText("18:00"));
+        if (e.arriveMin() >= open && e.arriveMin() + e.stayMin() <= close) {
+            return e.verified("unknown", e.rating(), e.reviews());
+        }
+        ctx.reject(theme, e.place().id(), "기본 영업시간 밖");
+        return null;
+    }
+
+    private static int toMinutes(String hhmm) {
+        String[] parts = hhmm.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
 
     private boolean isClosedDay(String name, LocalDate date) {

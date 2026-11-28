@@ -2754,6 +2754,569 @@
           "scope": "팀원(임종욱)이 직접 확인해 제공한 값. 링크는 카카오맵 페이지이며 공식 안내 주소로 교체 필요"
         }
       ]
+    },
+    {
+      "kakaoId": "20034262",
+      "researchLabel": "한벽원미술관",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "10:00",
+            "close": "18:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "10:00~18:00, 전시 일정에 따라 변동 가능(휴무일 미확인)",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/20034262",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "23886149",
+      "researchLabel": "일민문화재단기념관",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "11:00",
+            "close": "19:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "11:00~19:00, 월요일·설날·추석 당일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/23886149",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1054632204",
+      "researchLabel": "국립고궁박물관 별관",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "09:30",
+            "close": "17:30"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "09:30~17:30, 매월 마지막 월요일·1월 1일·설날·추석 휴관(월요일은 보수적으로 전부 휴관 처리)",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1054632204",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "8091032",
+      "researchLabel": "중구문화원",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "10:00",
+            "close": "17:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "10:00~17:00, 연중무휴",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/8091032",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "26624915",
+      "researchLabel": "네팔문화원",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "09:30",
+            "close": "18:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "09:30~18:00, 연중무휴",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/26624915",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1595828656",
+      "researchLabel": "서울 아세안홀",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "open": "09:00",
+            "close": "18:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          6,
+          7
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "월~금 09:00~18:00, 토·일·공휴일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1595828656",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "17808428",
+      "researchLabel": "서울대학교병원 대한의원 본관",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "open": "09:00",
+            "close": "18:00"
+          },
+          {
+            "days": [
+              6
+            ],
+            "open": "10:00",
+            "close": "15:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          7
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "평일 09:00~18:00, 토 10:00~15:00, 일요일·공휴일·근로자의 날·10월 15일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/17808428",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1819460405",
+      "researchLabel": "뉴스뮤지엄 을지로점",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "open": "11:00",
+            "close": "19:00"
+          },
+          {
+            "days": [
+              6,
+              7
+            ],
+            "open": "12:00",
+            "close": "20:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "월~금 11:00~19:00, 토·일 12:00~20:00, 정기 휴무 미확인",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1819460405",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "698101800",
+      "researchLabel": "갤러리원",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "open": "10:00",
+            "close": "18:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          6,
+          7
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "평일 10:00~18:00, 주말·공휴일 휴무(전시 중 무휴 가능)",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/698101800",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1236569541",
+      "researchLabel": "미오갤러리",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "open": "11:00",
+            "close": "18:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1,
+          7
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "화~토 11:00~18:00, 일·월 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1236569541",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "27319342",
+      "researchLabel": "교보아트스페이스",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "11:00",
+            "close": "20:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "11:00~20:00, 설날·추석 당일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/27319342",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1155592538",
+      "researchLabel": "더 케이브",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "open": "10:00",
+            "close": "17:30"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1,
+          7
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "화~토 10:00~17:30, 일·월 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1155592538",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "978965273",
+      "researchLabel": "MGFS100 갤러리",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "10:30",
+            "close": "19:30"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "화~일 10:30~19:30, 월요일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/978965273",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1285054477",
+      "researchLabel": "정수아트센터",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "11:00",
+            "close": "20:00"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "11:00~20:00, 월요일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1285054477",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "1333174481",
+      "researchLabel": "아트스페이스영",
+      "verificationStatus": "verified",
+      "hours": {
+        "weekly": [
+          {
+            "days": [
+              2,
+              3,
+              4,
+              5,
+              6,
+              7
+            ],
+            "open": "10:30",
+            "close": "18:30"
+          }
+        ]
+      },
+      "closedDays": {
+        "isoWeekdays": [
+          1
+        ],
+        "exceptions": []
+      },
+      "checkedAt": "2026-11-28",
+      "note": "화~일 10:30~18:30, 월요일 휴관",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/1333174481",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
+    },
+    {
+      "kakaoId": "798993249",
+      "researchLabel": "창성동실험실",
+      "verificationStatus": "unconfirmed",
+      "hours": null,
+      "closedDays": null,
+      "checkedAt": "2026-11-28",
+      "note": "11:00~18:30(검색 자료 기준), 휴무일 미확인이라 확정하지 않음",
+      "sources": [
+        {
+          "url": "https://place.map.kakao.com/798993249",
+          "checkedAt": "2026-11-28",
+          "scope": "카카오맵 장소 페이지 운영정보(사용자 직접 확인)"
+        }
+      ]
     }
   ]
 }

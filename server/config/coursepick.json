@@ -232,6 +232,25 @@
     "openVerified": 0.1,
     "review": 0.05
   },
+  "defaultHours": {
+    "theme": "culture",
+    "categoryContains": [
+      "박물관",
+      "미술관",
+      "전시관",
+      "기념관"
+    ],
+    "excludeNameContains": [
+      "갤러리",
+      "gallery",
+      "아트센터",
+      "아트스페이스",
+      "스튜디오",
+      "공연"
+    ],
+    "open": "12:00",
+    "close": "18:00"
+  },
   "reviewBonus": false,
   "duplicateRule": {
     "excludeIfNameStartsWithChosen": true,
