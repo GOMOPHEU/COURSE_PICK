@@ -26,7 +26,7 @@
 |---|---|
 | `GET /health` | 서버 상태, 지역, 키 설정 여부 |
 | `POST /recommend` | 코스 1~3개 추천 |
-| `GET /places/{kakaoId}?theme=food&date=2026-11-28` | 장소 하나의 별점, 영업시간, 폐업 여부. `arrive`·`depart`(HH:mm)를 주면 `openCheck`(OPEN, CLOSED, UNKNOWN) 판정 |
+| `GET /places/{kakaoId}?theme=food&date=2026-11-28` | 장소 하나의 별점, 영업시간, 폐업 여부. `arrive`·`depart`(HH:mm)를 주면 `openCheck`(OPEN, CLOSED, UNKNOWN) 판정. `openingHours`는 요일별 영업시간을 " / "로 이은 문자열(없으면 항목 없음, 공식 정보만 있으면 그 요약), 구글 원본은 `openingHoursRaw`. 주소와 사진은 아직 보내지 않음 |
 | `GET /candidates` | 후보 조회 확인용 (개발용) |
 
 카카오 키(`KAKAO_REST_API_KEY`)가 없으면 `/recommend`는 앱 화면 개발용 고정 응답을 돌려줍니다.

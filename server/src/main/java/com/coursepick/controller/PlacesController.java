@@ -107,8 +107,34 @@ public class PlacesController {
                 departAt = departAt.plusDays(1);
             }
         }
-        return ResponseEntity.ok(PlaceLookupResponse.from(
-                service.lookup(kakaoId, theme, visitDate), visitDate, arriveAt, departAt));
+        PlaceLookupResponse response = PlaceLookupResponse.from(
+                service.lookup(kakaoId, theme, visitDate), visitDate, arriveAt, departAt);
+        com.fasterxml.jackson.databind.node.ObjectNode body =
+                new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(response);
+        body.set("openingHoursRaw", response.openingHours());
+        String text = hoursText(response);
+        if (text.isEmpty()) {
+            body.remove("openingHours");
+        } else {
+            body.put("openingHours", text);
+        }
+        return ResponseEntity.ok(body);
+    }
+
+    private static String hoursText(PlaceLookupResponse response) {
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        if (response.openingHours() != null) {
+            for (com.fasterxml.jackson.databind.JsonNode d : response.openingHours().path("weekdayDescriptions")) {
+                parts.add(d.asText());
+            }
+        }
+        if (parts.isEmpty() && response.official() != null) {
+            String note = response.official().path("note").asText("");
+            if (!note.isBlank()) {
+                return note;
+            }
+        }
+        return String.join(" / ", parts);
     }
 
     private static String googleHoursText(com.coursepick.places.GooglePlacesClient.Details google) {
