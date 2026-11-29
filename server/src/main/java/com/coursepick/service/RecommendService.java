@@ -24,10 +24,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 @Service
 public class RecommendService {
+    private static final Logger log = LoggerFactory.getLogger(RecommendService.class);
+
 
     private final CourseAssembler assembler;
     private final CoursepickSettings settings;
@@ -46,13 +50,16 @@ public class RecommendService {
     }
 
     public RecommendResponse recommend(RecommendRequest request) {
-        if (!properties.keys().hasKakaoRest()) {
-            return stub();
-        }
         int startMin = parseTime(request.startTime(), "출발 시각");
         int endMin = parseTime(request.endTime(), "종료 시각");
         if (endMin <= startMin) {
             throw new BadRequestException("종료 시각은 출발 시각보다 늦어야 합니다");
+        }
+        if (request.date() != null && !request.date().isBlank()) {
+            LocalDate.parse(request.date());
+        }
+        if (!properties.keys().hasKakaoRest()) {
+            return stub();
         }
         JsonNode startPoint = findStartPoint(request.startPointId());
         LocalDate date = request.date() == null || request.date().isBlank()
@@ -80,8 +87,9 @@ public class RecommendService {
         boolean routeFailed = false;
         boolean useGemini = geminiRanker.available();
         int target = useGemini ? Math.max(maxCourses, geminiRanker.candidateCourses()) : maxCourses;
+        CourseAssembler.Budget budget = new CourseAssembler.Budget();
         for (int n = 0; n < target && courses.size() < target; n++) {
-            CourseAssembler.Assembly assembly = assembler.assembleWithNotes(input, excluded, mustVisit);
+            CourseAssembler.Assembly assembly = assembler.assembleWithNotes(input, excluded, mustVisit, budget);
             List<Pick> picks = assembly.picks();
             if (picks.isEmpty()) {
                 break;
@@ -128,6 +136,7 @@ public class RecommendService {
         } else if (courses.size() > maxCourses) {
             courses = renumber(new ArrayList<>(courses.subList(0, maxCourses)));
         }
+        log.info("구글 사용량: 상세 {}건, 검색 {}건, 코스 {}개", budget.googleCalls(), budget.searchCalls(), courses.size());
         return new RecommendResponse(courses, "OK", geminiNotes);
     }
 
@@ -137,7 +146,7 @@ public class RecommendService {
         for (GeminiRanker.Choice choice : choices) {
             Course base = courses.get(choice.index());
             String reason = choice.reason().isBlank() ? base.reason() : choice.reason();
-            ordered.add(new Course(base.courseId(), base.source(), base.places(), base.legs(), base.totalMinutes(),
+            ordered.add(new Course(base.courseId(), "ai", base.places(), base.legs(), base.totalMinutes(),
                     base.endAt(), base.fit(), reason, base.notes()));
             used.add(choice.index());
         }

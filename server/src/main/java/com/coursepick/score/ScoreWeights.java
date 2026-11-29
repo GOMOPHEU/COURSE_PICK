@@ -50,4 +50,27 @@ public record ScoreWeights(
                 openVerified / rest,
                 0.0);
     }
+
+    public ScoreWeights withDistanceFactor(double factor) {
+        double boosted = Math.min(distance * factor, 0.9);
+        double restBefore = 1.0 - distance;
+        if (restBefore <= 0) {
+            return this;
+        }
+        double scale = (1.0 - boosted) / restBefore;
+        return new ScoreWeights(
+                boosted,
+                rating * scale,
+                theme * scale,
+                companion * scale,
+                openVerified * scale,
+                review * scale);
+    }
+
+    public ScoreWeights withFactors(double distanceFactor, double ratingFactor) {
+        double d = distance * distanceFactor;
+        double r = rating * ratingFactor;
+        double sum = d + r + theme + companion + openVerified + review;
+        return new ScoreWeights(d / sum, r / sum, theme / sum, companion / sum, openVerified / sum, review / sum);
+    }
 }

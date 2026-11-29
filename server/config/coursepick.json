@@ -120,16 +120,20 @@
       "덕수궁",
       "경희궁",
       "운현궁",
-      "종묘"
+      "종묘",
+      "경운궁"
     ],
     "themes": {
       "cafe": {
         "categoryCodes": [
           "CE7"
         ],
-        "keywords": [],
+        "keywords": [
+          "베이커리"
+        ],
         "allowedCategoryPrefixes": [
-          "음식점 > 카페"
+          "음식점 > 카페",
+          "음식점 > 간식 > 제과,베이커리"
         ],
         "excludeCategoryPrefixes": [],
         "excludeNameKeywords": []
@@ -201,7 +205,18 @@
           "문화,예술 > 문화시설"
         ],
         "excludeCategoryPrefixes": [],
-        "excludeNameKeywords": []
+        "excludeNameKeywords": [
+          "세종문화회관 대극장",
+          "세종문화회관 체임버홀",
+          "세종문화회관 S씨어터",
+          "세종문화회관 M씨어터",
+          "세종문화회관 뮤지컬단",
+          "세종문화회관 소년소녀합창단",
+          "세종문화회관 무용단",
+          "세종문화회관 세종예술아카데미",
+          "세종문화회관 서비스플라자",
+          "세종문화회관 아루비쥬"
+        ]
       }
     }
   },
@@ -217,7 +232,26 @@
     "openVerified": 0.1,
     "review": 0.05
   },
-  "reviewBonus": true,
+  "defaultHours": {
+    "theme": "culture",
+    "categoryContains": [
+      "박물관",
+      "미술관",
+      "전시관",
+      "기념관"
+    ],
+    "excludeNameContains": [
+      "갤러리",
+      "gallery",
+      "아트센터",
+      "아트스페이스",
+      "스튜디오",
+      "공연"
+    ],
+    "open": "12:00",
+    "close": "18:00"
+  },
+  "reviewBonus": false,
   "duplicateRule": {
     "excludeIfNameStartsWithChosen": true,
     "sameCategoryWithinMeters": 300
@@ -248,7 +282,8 @@
         "가족",
         "유모차",
         "키즈"
-      ]
+      ],
+      "maxPlaces": 5
     },
     "couple": {
       "eveningFrom": "17:00",
@@ -261,7 +296,11 @@
         "데이트",
         "분위기",
         "야경"
-      ]
+      ],
+      "maxPlaces": 6,
+      "weightFactors": {
+        "rating": 1.5
+      }
     },
     "friends": {
       "bonusAttributes": [
@@ -270,14 +309,24 @@
       "bonusKeywords": [
         "친구",
         "모임"
-      ]
+      ],
+      "maxPlaces": 6,
+      "maxLegMinutes": 20,
+      "weightFactors": {
+        "rating": 1.3
+      }
     },
     "solo": {
       "bonusKeywords": [
         "혼밥",
         "혼자",
         "1인"
-      ]
+      ],
+      "maxPlaces": 4,
+      "maxLegMinutes": 15,
+      "weightFactors": {
+        "distance": 1.5
+      }
     }
   },
   "partySizeRules": {
@@ -299,7 +348,8 @@
   "mobilityRules": {
     "minimizeWalking": {
       "maxWalkLegMinutes": 10,
-      "preferShorterWalkTotal": true
+      "preferShorterWalkTotal": true,
+      "distanceWeightFactor": 2.0
     }
   },
   "closedDays": [
@@ -314,6 +364,13 @@
       "weekday": "MON",
       "source": "국가유산청",
       "checkedAt": "2026-11-18"
+    },
+    {
+      "name": "종묘",
+      "weekday": "TUE",
+      "source": "국가유산청 안내, 서울시 미디어허브 2026.10 기사",
+      "checkedAt": "2026-11-18",
+      "note": "매주 화요일 휴관, 공휴일인 경우에만 개방. 서버에 공휴일 달력이 없어 공휴일 화요일도 휴관으로 처리됨"
     }
   ],
   "planning": {
@@ -328,17 +385,17 @@
       "덕수궁",
       "경희궁"
     ],
-    "maxPlaces": 8,
+    "maxPlaces": 6,
     "maxVerifyPerSlot": 20,
-    "maxGoogleCallsPerRequest": 30,
+    "maxGoogleCallsPerRequest": 100,
     "mealEarlyMin": 0,
     "requireGoogleMatch": true,
     "dinnerPlan": {
       "splitAt": "16:30"
     },
     "maxCourses": 3,
-    "minPlacesPerCourse": 2,
-    "maxGoogleSearchesPerRequest": 60,
+    "minPlacesPerCourse": 3,
+    "maxGoogleSearchesPerRequest": 200,
     "forcedMealEarlyMin": 60,
     "requireKnownHours": true
   },
@@ -355,6 +412,7 @@
   "placeMatching": {
     "enabled": true,
     "cachePath": "data/runtime-mappings.json",
-    "dailySearchLimit": 300
+    "dailySearchLimit": 300,
+    "acceptSingleCandidate": true
   }
 }

@@ -79,8 +79,7 @@ public class CourseAssembler {
         final int reserveMin;
         final PlaceLookupService lookup;
         final ScoreCalculator calculator;
-        int googleCalls;
-        int searchCalls;
+        final Budget budget;
         final Map<String, Set<String>> seen = new HashMap<>();
         final Map<String, Map<String, String>> rejected = new HashMap<>();
         final Set<String> tried = new HashSet<>();
@@ -100,7 +99,8 @@ public class CourseAssembler {
             }
         }
 
-        Context(Input input, int reserveMin, PlaceLookupService lookup, ScoreCalculator calculator) {
+        Context(Input input, int reserveMin, PlaceLookupService lookup, ScoreCalculator calculator, Budget budget) {
+            this.budget = budget;
             this.input = input;
             this.reserveMin = reserveMin;
             this.lookup = lookup;
@@ -149,12 +149,30 @@ public class CourseAssembler {
     public record Assembly(List<Pick> picks, Map<String, String> notes) {
     }
 
+    public static final class Budget {
+        int googleCalls;
+        int searchCalls;
+        final Map<String, PlaceLookupService.Result> results = new HashMap<>();
+
+        public int googleCalls() {
+            return googleCalls;
+        }
+
+        public int searchCalls() {
+            return searchCalls;
+        }
+    }
+
     public List<Pick> assemble(Input in, Set<String> excludedIds, KakaoPlace mustVisit) {
         return assembleWithNotes(in, excludedIds, mustVisit).picks();
     }
 
     public Assembly assembleWithNotes(Input in, Set<String> excludedIds, KakaoPlace mustVisit) {
-        Context ctx = new Context(in, returnReserveMin(), lookupProvider.getIfAvailable(), calculator());
+        return assembleWithNotes(in, excludedIds, mustVisit, new Budget());
+    }
+
+    public Assembly assembleWithNotes(Input in, Set<String> excludedIds, KakaoPlace mustVisit, Budget budget) {
+        Context ctx = new Context(in, returnReserveMin(), lookupProvider.getIfAvailable(), calculator(in), budget);
         List<Pick> picks = build(in, excludedIds, mustVisit, ctx);
         return new Assembly(picks, missingNotes(ctx, picks, in));
     }
@@ -168,6 +186,31 @@ public class CourseAssembler {
             case "food" -> "식당";
             case "shopping" -> "쇼핑";
             default -> theme;
+        };
+    }
+
+    private static final Map<String, String[]> REASON_PHRASES = Map.of(
+            "used", new String[] {"다른 코스에서 이미 쓰였고", "다른 코스에서 이미 쓰였어요"},
+            "closedDay", new String[] {"휴관일이고", "휴관일이에요"},
+            "bar", new String[] {"술집이라 제외했고", "술집이라 제외했어요"},
+            "travel", new String[] {"이동 시간이 너무 길고", "이동 시간이 너무 길어요"},
+            "time", new String[] {"남은 시간에 들어가지 않고", "남은 시간에 들어가지 않아요"},
+            "unknownHours", new String[] {"영업시간을 확인하지 못했고", "영업시간을 확인하지 못했어요"},
+            "notOpen", new String[] {"그 시간에는 영업하지 않고", "그 시간에는 영업하지 않아요"},
+            "closed", new String[] {"폐업했거나 쉬고 있고", "폐업했거나 쉬고 있어요"},
+            "excluded", new String[] {"추천 대상이 아니고", "추천 대상이 아니에요"});
+
+    private static String reasonGroup(String reason) {
+        return switch (reason) {
+            case "앞선 코스에서 쓴 곳", "이미 고른 곳과 중복" -> "used";
+            case "휴관일" -> "closedDay";
+            case "주류 업종 제외" -> "bar";
+            case "이동 시간 한도 초과" -> "travel";
+            case "남은 시간 부족" -> "time";
+            case "구글 확인 한도 초과", "구글 조회 실패", "구글 매칭 실패", "영업시간 확인 불가" -> "unknownHours";
+            case "방문 시각에 영업 안 함", "기본 영업시간 밖" -> "notOpen";
+            case "폐업 또는 휴업" -> "closed";
+            default -> "excluded";
         };
     }
 
@@ -192,10 +235,10 @@ public class CourseAssembler {
                         : label + ": 시간이 부족해 일정에 넣지 못했어요");
                 continue;
             }
-            Map<String, Integer> counts = new HashMap<>();
+            Map<String, Integer> counts = new java.util.LinkedHashMap<>();
             for (Map.Entry<String, String> e : ctx.rejected.getOrDefault(theme, Map.of()).entrySet()) {
                 if (seen.contains(e.getKey())) {
-                    counts.merge(e.getValue(), 1, Integer::sum);
+                    counts.merge(reasonGroup(e.getValue()), 1, Integer::sum);
                 }
             }
             if (counts.isEmpty()) {
@@ -204,12 +247,14 @@ public class CourseAssembler {
             }
             List<Map.Entry<String, Integer>> sorted = new ArrayList<>(counts.entrySet());
             sorted.sort((a, b) -> b.getValue() - a.getValue());
+            int shown = Math.min(3, sorted.size());
             StringBuilder text = new StringBuilder(label + ": 후보 " + seen.size() + "곳 중 ");
-            for (int i = 0; i < Math.min(3, sorted.size()); i++) {
-                if (i > 0) {
-                    text.append(", ");
+            for (int i = 0; i < shown; i++) {
+                String[] phrase = REASON_PHRASES.get(sorted.get(i).getKey());
+                text.append(sorted.get(i).getValue()).append("곳은 ").append(i == shown - 1 ? phrase[1] : phrase[0]);
+                if (i < shown - 1) {
+                    text.append(' ');
                 }
-                text.append(sorted.get(i).getKey()).append(' ').append(sorted.get(i).getValue()).append('곳');
             }
             notes.put(theme, text.toString());
         }
@@ -218,7 +263,8 @@ public class CourseAssembler {
 
     private List<Pick> build(Input in, Set<String> excludedIds, KakaoPlace mustVisit, Context ctx) {
         JsonNode planning = settings.root().path("planning");
-        int maxPlaces = planning.path("maxPlaces").asInt(8);
+        int maxPlaces = settings.root().path("companionRules").path(nullToEmpty(in.companion()))
+                .path("maxPlaces").asInt(planning.path("maxPlaces").asInt(8));
 
         List<Pick> picks = new ArrayList<>();
         Set<String> used = new HashSet<>(excludedIds);
@@ -264,6 +310,15 @@ public class CourseAssembler {
                     chosen = mustEligible(ctx, mustVisit, mustTheme, lat, lng, clock, picks, mealPending);
                     if (chosen != null) {
                         theme = mustTheme;
+                    }
+                }
+            }
+            if (chosen == null && slot.mealWindow() == null) {
+                for (String preferred : eveningThemes(in, slot, last, clock, state)) {
+                    chosen = choose(ctx, preferred, slot.shortSlot(), lat, lng, clock, picks, used, mealPending);
+                    if (chosen != null) {
+                        theme = preferred;
+                        break;
                     }
                 }
             }
@@ -370,6 +425,68 @@ public class CourseAssembler {
                     rescued.stay(), rescued.openStatus()));
         }
         return extendLast(picks, in.endMin(), ctx.reserveMin);
+    }
+
+    private List<String> eveningThemes(Input in, Slot slot, String last, int clock, PlanState state) {
+        JsonNode rule = settings.root().path("companionRules").path(nullToEmpty(in.companion()));
+        String from = rule.path("eveningFrom").asText("");
+        if (from.isEmpty() || clock < SlotPlanner.parseMinutes(from)) {
+            return List.of();
+        }
+        List<String> preferred = new ArrayList<>();
+        for (JsonNode t : rule.path("eveningPreferThemes")) {
+            preferred.add(t.asText());
+        }
+        if (preferred.contains(slot.theme())) {
+            return List.of();
+        }
+        List<String> ordered = new ArrayList<>();
+        for (String t : in.themes()) {
+            if (preferred.contains(t)) {
+                ordered.add(t);
+            }
+        }
+        for (String t : preferred) {
+            if (!ordered.contains(t)) {
+                ordered.add(t);
+            }
+        }
+        List<String> result = new ArrayList<>();
+        for (String t : ordered) {
+            if (t.equals(last) || !planner.allows(state, t)) {
+                continue;
+            }
+            if (slot.shortSlot() && !"walk".equals(t)) {
+                continue;
+            }
+            result.add(t);
+        }
+        return result;
+    }
+
+    private double companionMatch(Input in, Eligible e, String theme) {
+        JsonNode rule = settings.root().path("companionRules").path(nullToEmpty(in.companion()));
+        if (rule.isMissingNode() || rule.isEmpty()) {
+            return 0.0;
+        }
+        double score = 0.0;
+        for (JsonNode k : rule.path("bonusKeywords")) {
+            String keyword = k.asText();
+            if (!keyword.isEmpty()
+                    && (e.place().name().contains(keyword) || e.place().categoryName().contains(keyword))) {
+                score = 1.0;
+                break;
+            }
+        }
+        String from = rule.path("eveningFrom").asText("");
+        if (!from.isEmpty() && e.arriveMin() >= SlotPlanner.parseMinutes(from)) {
+            for (JsonNode t : rule.path("eveningPreferThemes")) {
+                if (theme.equals(t.asText())) {
+                    score = 1.0;
+                }
+            }
+        }
+        return score;
     }
 
     private boolean mealTooEarly(String window, int clock) {
@@ -491,9 +608,9 @@ public class CourseAssembler {
                 if (eligible.size() >= minEligible || verifyCount >= maxVerify) {
                     break;
                 }
-                int callsBefore = ctx.googleCalls + ctx.searchCalls;
+                int callsBefore = ctx.budget.googleCalls + ctx.budget.searchCalls;
                 Eligible verified = verify(ctx, e, theme);
-                if (ctx.googleCalls + ctx.searchCalls > callsBefore) {
+                if (ctx.budget.googleCalls + ctx.budget.searchCalls > callsBefore) {
                     verifyCount++;
                 }
                 if (verified != null) {
@@ -553,7 +670,8 @@ public class CourseAssembler {
         double themeMatch = ctx.input.themes().contains(theme) ? 1.0 : 0.6;
         List<Candidate> result = new ArrayList<>();
         for (Eligible e : list) {
-            result.add(new Candidate(e.place().id(), e.place().distanceM(), e.rating(), e.reviews(), themeMatch, 0.0,
+            result.add(new Candidate(e.place().id(), e.place().distanceM(), e.rating(), e.reviews(), themeMatch,
+                    companionMatch(ctx.input, e, theme),
                     "confirmed".equals(e.openStatus()), 0.0));
         }
         return result;
@@ -632,7 +750,7 @@ public class CourseAssembler {
         }
         int maxSearches = planning.path("maxGoogleSearchesPerRequest").asInt(60);
         String id = e.place().id();
-        if (ctx.googleCalls >= maxCalls || ctx.searchCalls >= maxSearches) {
+        if (ctx.budget.googleCalls >= maxCalls || ctx.budget.searchCalls >= maxSearches) {
             if (strict) {
                 ctx.reject(theme, id, "구글 확인 한도 초과");
                 return null;
@@ -643,20 +761,27 @@ public class CourseAssembler {
         LocalDateTime arrive = date.atStartOfDay().plusMinutes(e.arriveMin());
         LocalDateTime depart = arrive.plusMinutes(e.stayMin());
         PlaceLookupService.Result result;
+        String cacheKey = id + "|" + theme;
+        boolean fresh = false;
         int searchesBefore = ctx.lookup.searchCount();
         try {
-            result = ctx.lookup.lookup(e.place(), theme, date);
+            result = ctx.budget.results.get(cacheKey);
+            fresh = result == null;
+            if (fresh) {
+                result = ctx.lookup.lookup(e.place(), theme, date);
+                ctx.budget.results.put(cacheKey, result);
+            }
         } catch (RuntimeException ex) {
-            ctx.searchCalls += ctx.lookup.searchCount() - searchesBefore;
+            ctx.budget.searchCalls += ctx.lookup.searchCount() - searchesBefore;
             if (strict) {
                 ctx.reject(theme, id, "구글 조회 실패");
                 return null;
             }
             return e;
         }
-        ctx.searchCalls += ctx.lookup.searchCount() - searchesBefore;
-        if (result.google() != null) {
-            ctx.googleCalls++;
+        ctx.budget.searchCalls += ctx.lookup.searchCount() - searchesBefore;
+        if (fresh && result.google() != null) {
+            ctx.budget.googleCalls++;
         }
         String decision = result.decision();
         if ("EXCLUDE".equals(decision)) {
@@ -665,6 +790,9 @@ public class CourseAssembler {
         }
         if (!"CHECK_HOURS".equals(decision)) {
             if (strict) {
+                if (result.official() == null && hasDefaultHours(e, theme)) {
+                    return assumeDefaultHours(ctx, e, theme);
+                }
                 ctx.reject(theme, id, "구글 매칭 실패");
                 return null;
             }
@@ -681,11 +809,49 @@ public class CourseAssembler {
         }
         if (!"OPEN".equals(response.openCheck()) && !lenient
                 && planning.path("requireKnownHours").asBoolean(false)) {
+            if (result.official() == null && hasDefaultHours(e, theme)) {
+                return assumeDefaultHours(ctx, e, theme);
+            }
             ctx.reject(theme, id, "영업시간 확인 불가");
             return null;
         }
         String status = "OPEN".equals(response.openCheck()) ? "confirmed" : "unknown";
         return e.verified(status, response.rating(), response.userRatingCount());
+    }
+
+    private boolean hasDefaultHours(Eligible e, String theme) {
+        JsonNode rule = settings.root().path("defaultHours");
+        if (!theme.equals(rule.path("theme").asText("culture"))) {
+            return false;
+        }
+        String name = e.place().name().toLowerCase();
+        for (JsonNode k : rule.path("excludeNameContains")) {
+            if (name.contains(k.asText().toLowerCase())) {
+                return false;
+            }
+        }
+        for (JsonNode k : rule.path("categoryContains")) {
+            if (e.place().categoryName().contains(k.asText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Eligible assumeDefaultHours(Context ctx, Eligible e, String theme) {
+        JsonNode rule = settings.root().path("defaultHours");
+        int open = toMinutes(rule.path("open").asText("12:00"));
+        int close = toMinutes(rule.path("close").asText("18:00"));
+        if (e.arriveMin() >= open && e.arriveMin() + e.stayMin() <= close) {
+            return e.verified("unknown", e.rating(), e.reviews());
+        }
+        ctx.reject(theme, e.place().id(), "기본 영업시간 밖");
+        return null;
+    }
+
+    private static int toMinutes(String hhmm) {
+        String[] parts = hhmm.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
 
     private boolean isClosedDay(String name, LocalDate date) {
@@ -750,7 +916,7 @@ public class CourseAssembler {
         return value == null ? "" : value;
     }
 
-    private ScoreCalculator calculator() {
+    private ScoreCalculator calculator(Input in) {
         JsonNode w = settings.root().path("weights");
         ScoreWeights weights = new ScoreWeights(
                 w.path("distance").asDouble(0.25),
@@ -761,6 +927,14 @@ public class CourseAssembler {
                 w.path("review").asDouble(0.05));
         if (!settings.root().path("reviewBonus").asBoolean(true)) {
             weights = weights.withoutReview();
+        }
+        JsonNode factors = settings.root().path("companionRules").path(nullToEmpty(in.companion())).path("weightFactors");
+        if (factors.isObject()) {
+            weights = weights.withFactors(factors.path("distance").asDouble(1.0), factors.path("rating").asDouble(1.0));
+        }
+        JsonNode mobilityRule = settings.root().path("mobilityRules").path(nullToEmpty(in.mobility()));
+        if (mobilityRule.path("preferShorterWalkTotal").asBoolean(false)) {
+            weights = weights.withDistanceFactor(mobilityRule.path("distanceWeightFactor").asDouble(2.0));
         }
         double m = settings.root().path("rating").path("m").asDouble(50);
         List<Integer> steps = collector.expansionSteps();
