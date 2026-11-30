@@ -190,6 +190,11 @@ public class RecommendService {
         return result;
     }
 
+    private static String addressOf(com.coursepick.kakao.KakaoPlace place) {
+        String road = place.roadAddress();
+        return road != null && !road.isBlank() ? road : place.address();
+    }
+
     private Course toCourse(
             String id, String source, String reason, List<Pick> picks, int startMin, int endMin, Map<Integer, String> modes,
             List<String> notes) {
@@ -198,7 +203,7 @@ public class RecommendService {
         for (int i = 0; i < picks.size(); i++) {
             Pick p = picks.get(i);
             places.add(new Place(i + 1, p.place().id(), p.place().name(), p.theme(), p.place().lat(), p.place().lng(),
-                    format(p.arriveMin()), p.stayMin(), p.openStatus()));
+                    format(p.arriveMin()), p.stayMin(), p.openStatus(), addressOf(p.place())));
             Object from = i == 0 ? "start" : (Object) i;
             legs.add(new Leg(from, i + 1, modes.getOrDefault(i, "walk"), p.travelMin()));
         }
@@ -235,8 +240,8 @@ public class RecommendService {
                 "c1",
                 "basic",
                 List.of(
-                        new Place(1, "8130598", "경복궁", "history", 37.5796, 126.9770, "14:10", 90, "confirmed"),
-                        new Place(2, "1234567", "OO카페", "cafe", 37.5781, 126.9850, "15:55", 60, "unknown")),
+                        new Place(1, "8130598", "경복궁", "history", 37.5796, 126.9770, "14:10", 90, "confirmed", "서울 종로구 사직로 161"),
+                        new Place(2, "1234567", "OO카페", "cafe", 37.5781, 126.9850, "15:55", 60, "unknown", "서울 종로구 삼청로 1")),
                 List.of(
                         new Leg("start", 1, "walk", 10),
                         new Leg(1, 2, "transit", 15)),
