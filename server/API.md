@@ -74,7 +74,8 @@
         {
           "order": 1, "kakaoId": "8130598", "name": "경복궁", "theme": "history",
           "lat": 37.5796, "lng": 126.9770,
-          "arriveAt": "14:10", "stayMinutes": 90, "openStatus": "confirmed"
+          "arriveAt": "14:10", "stayMinutes": 90, "openStatus": "confirmed",
+          "address": "서울 종로구 사직로 161"
         }
       ],
       "legs": [
@@ -99,6 +100,7 @@
 | `courses[].reason` | 추천 이유. Gemini가 켜져 있으면 Gemini 문장, 아니면 고정 문구 |
 | `courses[].notes` | 선택한 테마가 이 코스에 없을 때의 이유. 모든 테마가 들어갔으면 빈 배열 |
 | `legs[].mode` | `walk` 또는 `transit` |
+| `places[].address` | 카카오 도로명 주소, 없으면 지번 주소. 둘 다 없으면 항목 자체가 없음 |
 | `openStatus` | `confirmed`(영업 확인) 또는 `unknown`(운영정보 미확인) |
 | `fit` | `relaxed`(여유) 또는 `tight`(빠듯함) |
 | `geminiNotes` | Gemini 호출 결과나 실패 사유. 화면에 보여 줄 필요는 없고 점검용 |
