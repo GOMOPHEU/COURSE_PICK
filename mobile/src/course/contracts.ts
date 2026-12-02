@@ -30,6 +30,7 @@ export interface Place {
   order: number;
   kakaoId: string;
   name: string;
+  address?: string | null;
   theme: Theme;
   lat: number;
   lng: number;

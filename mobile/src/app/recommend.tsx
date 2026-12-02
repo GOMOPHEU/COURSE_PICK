@@ -76,7 +76,7 @@ export default function Recommend() {
       <View style={styles.message}>
         <Heading>취향에 맞는 하루를 만들고 있어요</Heading>
         <Copy>{isTakingLonger
-          ? '추천이 평소보다 오래 걸리고 있어요. 결과가 도착하면 바로 보여드릴게요.'
+          ? '추천이 평소보다 오래 걸리고 있어요.\n결과가 나오면 바로 보여드릴게요.'
           : '장소와 이동 시간을 확인하며 방문 순서를 찾고 있어요.'}</Copy>
       </View>
       <ConditionSummary request={input} />

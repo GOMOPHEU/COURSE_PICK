@@ -26,6 +26,7 @@ function isCoordinate(value: unknown, limit: number): value is number {
 function isPlace(value: unknown): value is Place {
   return isRecord(value) && isInteger(value.order, 1) && typeof value.kakaoId === 'string' &&
     typeof value.name === 'string' && typeof value.theme === 'string' && Object.hasOwn(themes, value.theme) &&
+    (value.address == null || typeof value.address === 'string') &&
     isCoordinate(value.lat, 90) && isCoordinate(value.lng, 180) && isClockTime(value.arriveAt) &&
     isInteger(value.stayMinutes, 0) &&
     (value.openStatus === 'confirmed' || value.openStatus === 'official' || value.openStatus === 'unknown');

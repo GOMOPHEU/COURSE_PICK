@@ -35,6 +35,9 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
       controller.abort();
     };
   }, [place, date, demo]);
+
+  const address = place.address?.trim() || details?.address?.trim();
+
   return (
     <>
       {details?.photoUrl && !photoFailed ? <Image source={{ uri: details.photoUrl }} accessibilityLabel="장소 사진"
@@ -42,9 +45,9 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
       <Text style={styles.title} accessibilityRole="header">{place.name}</Text>
       <Copy>{themes[place.theme]}</Copy>
       {demo && <Copy>시연용 장소 · 실제 사진과 주소는 미확인</Copy>}
+      {!demo && (address || details || error) && <Copy>{address ? '주소 (카카오) · ' + address : '주소 미확인'}</Copy>}
       {error && <ErrorText message={error} />}
       {!demo && !details && !error && <ActivityIndicator color={colors.primary} accessibilityLabel="장소 상세 불러오는 중" />}
-      {details && <Copy>{details.address ? '주소 (카카오) · ' + details.address : '주소 미확인'}</Copy>}
       <Card style={styles.hours}>
         <Heading>{visitDateLabel(date)} 운영정보</Heading>
         {!details?.openCheck && <Copy>{operatingStatus[place.openStatus]}</Copy>}
@@ -52,6 +55,7 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
         {details?.openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
         {details?.openCheck === 'UNKNOWN' && <Copy>방문 예정 시간의 영업 여부를 확인할 수 없어요.</Copy>}
         {details?.openingHours && <Copy>영업시간 {details.openingHours} · Google Maps</Copy>}
+        {!demo && <Copy>영업시간과 휴무일은 바뀔 수 있어요. 방문 전에 장소의 공식 안내를 확인해 주세요.</Copy>}
       </Card>
       {details?.rating !== undefined && <Copy>별점 {details.rating} · Google Maps</Copy>}
     </>
