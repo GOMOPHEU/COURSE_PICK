@@ -4,6 +4,7 @@ import com.coursepick.config.CoursepickSettings;
 import com.coursepick.dto.PlaceLookupResponse;
 import com.coursepick.kakao.KakaoLocalClient;
 import com.coursepick.kakao.KakaoPlace;
+import com.coursepick.places.OfficialHoursText;
 import com.coursepick.places.PlaceLookupService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -12,6 +13,8 @@ import java.time.format.DateTimeParseException;
 import java.time.ZoneId;
 import java.util.Map;
 import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -26,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlacesController {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final Logger log = LoggerFactory.getLogger(PlacesController.class);
 
     private final ObjectProvider<PlaceLookupService> lookupServiceProvider;
     private final KakaoLocalClient kakao;
@@ -107,12 +111,19 @@ public class PlacesController {
                 departAt = departAt.plusDays(1);
             }
         }
-        PlaceLookupResponse response = PlaceLookupResponse.from(
-                service.lookup(kakaoId, theme, visitDate), visitDate, arriveAt, departAt);
+        int fetchesBefore = service.detailFetchCount();
+        int reusesBefore = service.detailReuseCount();
+        PlaceLookupService.Result result = service.lookup(kakaoId, theme, visitDate);
+        int fetched = service.detailFetchCount() - fetchesBefore;
+        int reused = service.detailReuseCount() - reusesBefore;
+        if (fetched + reused > 0) {
+            log.info("장소 상세 구글 사용량: 상세 {}건 (실제 호출 기준) / 재사용 {}건", fetched, reused);
+        }
+        PlaceLookupResponse response = PlaceLookupResponse.from(result, visitDate, arriveAt, departAt);
         com.fasterxml.jackson.databind.node.ObjectNode body =
                 new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(response);
         body.set("openingHoursRaw", response.openingHours());
-        String text = hoursText(response);
+        String text = hoursText(response, visitDate);
         if (text.isEmpty()) {
             body.remove("openingHours");
         } else {
@@ -121,17 +132,14 @@ public class PlacesController {
         return ResponseEntity.ok(body);
     }
 
-    private static String hoursText(PlaceLookupResponse response) {
+    private static String hoursText(PlaceLookupResponse response, LocalDate visitDate) {
+        if ("official".equals(response.source())) {
+            return OfficialHoursText.describe(response.official(), visitDate);
+        }
         java.util.List<String> parts = new java.util.ArrayList<>();
         if (response.openingHours() != null) {
             for (com.fasterxml.jackson.databind.JsonNode d : response.openingHours().path("weekdayDescriptions")) {
                 parts.add(d.asText());
-            }
-        }
-        if (parts.isEmpty() && response.official() != null) {
-            String note = response.official().path("note").asText("");
-            if (!note.isBlank()) {
-                return note;
             }
         }
         return String.join(" / ", parts);

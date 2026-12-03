@@ -8,6 +8,7 @@ import { SeoulIllustration } from './seoul-illustration';
 import { Card, colors, Copy, ErrorText, Heading } from './ui';
 
 const operatingStatus = { confirmed: '영업 확인', official: '공식 안내 기준', unknown: '운영정보 미확인' };
+const hoursSourceLabel = { official: '공식 안내', google: 'Google Maps' };
 
 export function PlaceDetails({ place, date, demo }: { place: Place; date: string; demo: boolean }) {
   const [details, setDetails] = useState<Awaited<ReturnType<typeof getPlaceDetails>> | null>(null);
@@ -54,7 +55,9 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
         {details?.openCheck === 'OPEN' && <Copy>방문 예정 시간에 영업 중이에요.</Copy>}
         {details?.openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
         {details?.openCheck === 'UNKNOWN' && <Copy>방문 예정 시간의 영업 여부를 확인할 수 없어요.</Copy>}
-        {details?.openingHours && <Copy>영업시간 {details.openingHours} · Google Maps</Copy>}
+        {details?.openingHours && details.hoursSource && (
+          <Copy>영업시간 {details.openingHours} · {hoursSourceLabel[details.hoursSource]}</Copy>
+        )}
         {!demo && <Copy>영업시간과 휴무일은 바뀔 수 있어요. 방문 전에 장소의 공식 안내를 확인해 주세요.</Copy>}
       </Card>
       {details?.rating !== undefined && <Copy>별점 {details.rating} · Google Maps</Copy>}

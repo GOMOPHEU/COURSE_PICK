@@ -7,9 +7,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
 @Configuration
@@ -51,12 +53,18 @@ public class AppConfig {
         return new GeminiClient(
                 properties.keys().gemini().strip(),
                 gemini.path("model").asText("gemini-3.5-flash-lite"),
-                gemini.path("timeoutSeconds").asInt(40));
+                gemini.path("timeoutSeconds").asInt(25));
     }
 
     @Bean
-    public RestClient kakaoRestClient(RestClient.Builder builder, CoursepickProperties properties) {
+    public RestClient kakaoRestClient(
+            RestClient.Builder builder, CoursepickProperties properties, CoursepickSettings settings) {
+        var kakao = settings.root().path("kakao");
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(kakao.path("connectTimeoutSeconds").asInt(3)));
+        requestFactory.setReadTimeout(Duration.ofSeconds(kakao.path("readTimeoutSeconds").asInt(10)));
         return builder
+                .requestFactory(requestFactory)
                 .baseUrl(properties.endpoints().kakaoLocal())
                 .defaultHeader("Authorization", "KakaoAK " + properties.keys().kakaoRest().strip())
                 .build();

@@ -152,6 +152,9 @@ public class CourseAssembler {
     public static final class Budget {
         int googleCalls;
         int searchCalls;
+        int googleFetches;
+        int googleReuses;
+        int searchReuses;
         final Map<String, PlaceLookupService.Result> results = new HashMap<>();
 
         public int googleCalls() {
@@ -160,6 +163,18 @@ public class CourseAssembler {
 
         public int searchCalls() {
             return searchCalls;
+        }
+
+        public int googleFetches() {
+            return googleFetches;
+        }
+
+        public int googleReuses() {
+            return googleReuses;
+        }
+
+        public int searchReuses() {
+            return searchReuses;
         }
     }
 
@@ -764,6 +779,9 @@ public class CourseAssembler {
         String cacheKey = id + "|" + theme;
         boolean fresh = false;
         int searchesBefore = ctx.lookup.searchCount();
+        int searchReusesBefore = ctx.lookup.searchReuseCount();
+        int fetchesBefore = ctx.lookup.detailFetchCount();
+        int reusesBefore = ctx.lookup.detailReuseCount();
         try {
             result = ctx.budget.results.get(cacheKey);
             fresh = result == null;
@@ -772,14 +790,14 @@ public class CourseAssembler {
                 ctx.budget.results.put(cacheKey, result);
             }
         } catch (RuntimeException ex) {
-            ctx.budget.searchCalls += ctx.lookup.searchCount() - searchesBefore;
+            countUsage(ctx, searchesBefore, searchReusesBefore, fetchesBefore, reusesBefore);
             if (strict) {
                 ctx.reject(theme, id, "구글 조회 실패");
                 return null;
             }
             return e;
         }
-        ctx.budget.searchCalls += ctx.lookup.searchCount() - searchesBefore;
+        countUsage(ctx, searchesBefore, searchReusesBefore, fetchesBefore, reusesBefore);
         if (fresh && result.google() != null) {
             ctx.budget.googleCalls++;
         }
@@ -819,9 +837,17 @@ public class CourseAssembler {
         return e.verified(status, response.rating(), response.userRatingCount());
     }
 
+    private static void countUsage(
+            Context ctx, int searchesBefore, int searchReusesBefore, int fetchesBefore, int reusesBefore) {
+        ctx.budget.searchCalls += ctx.lookup.searchCount() - searchesBefore;
+        ctx.budget.searchReuses += ctx.lookup.searchReuseCount() - searchReusesBefore;
+        ctx.budget.googleFetches += ctx.lookup.detailFetchCount() - fetchesBefore;
+        ctx.budget.googleReuses += ctx.lookup.detailReuseCount() - reusesBefore;
+    }
+
     private boolean hasDefaultHours(Eligible e, String theme) {
         JsonNode rule = settings.root().path("defaultHours");
-        if (!theme.equals(rule.path("theme").asText("culture"))) {
+        if (!rule.path("enabled").asBoolean(true) || !theme.equals(rule.path("theme").asText("culture"))) {
             return false;
         }
         String name = e.place().name().toLowerCase();
