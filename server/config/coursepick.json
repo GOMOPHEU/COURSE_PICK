@@ -250,7 +250,7 @@
     ],
     "open": "12:00",
     "close": "18:00",
-    "enabled": false
+    "enabled": true
   },
   "reviewBonus": false,
   "duplicateRule": {
