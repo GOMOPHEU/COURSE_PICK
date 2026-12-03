@@ -847,7 +847,7 @@ public class CourseAssembler {
 
     private boolean hasDefaultHours(Eligible e, String theme) {
         JsonNode rule = settings.root().path("defaultHours");
-        if (!theme.equals(rule.path("theme").asText("culture"))) {
+        if (!rule.path("enabled").asBoolean(true) || !theme.equals(rule.path("theme").asText("culture"))) {
             return false;
         }
         String name = e.place().name().toLowerCase();

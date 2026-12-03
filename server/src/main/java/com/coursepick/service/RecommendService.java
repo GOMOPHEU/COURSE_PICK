@@ -49,6 +49,15 @@ public class RecommendService {
         this.properties = properties;
     }
 
+    private static void logTiming(long startedAt, long assembleNanos, long routeNanos, long geminiNanos) {
+        log.info("추천 소요 시간: 전체 {}초 / 코스 조립(후보 수집·구글 확인 포함) {}초, 경로 확인 {}초, 제미나이 {}초",
+                seconds(System.nanoTime() - startedAt), seconds(assembleNanos), seconds(routeNanos), seconds(geminiNanos));
+    }
+
+    private static String seconds(long nanos) {
+        return String.format("%.1f", nanos / 1_000_000_000.0);
+    }
+
     public RecommendResponse recommend(RecommendRequest request) {
         int startMin = parseTime(request.startTime(), "출발 시각");
         int endMin = parseTime(request.endTime(), "종료 시각");
@@ -88,8 +97,14 @@ public class RecommendService {
         boolean useGemini = geminiRanker.available();
         int target = useGemini ? Math.max(maxCourses, geminiRanker.candidateCourses()) : maxCourses;
         CourseAssembler.Budget budget = new CourseAssembler.Budget();
+        long startedAt = System.nanoTime();
+        long assembleNanos = 0;
+        long routeNanos = 0;
+        long geminiNanos = 0;
         for (int n = 0; n < target && courses.size() < target; n++) {
+            long assembleStart = System.nanoTime();
             CourseAssembler.Assembly assembly = assembler.assembleWithNotes(input, excluded, mustVisit, budget);
+            assembleNanos += System.nanoTime() - assembleStart;
             List<Pick> picks = assembly.picks();
             if (picks.isEmpty()) {
                 break;
@@ -105,6 +120,7 @@ public class RecommendService {
             }
             Map<Integer, String> modes = Map.of();
             if (verifyRoutes) {
+                long routeStart = System.nanoTime();
                 try {
                     RouteVerifier.Result verified = routeVerifier.verify(
                             picks, input.startLat(), input.startLng(), startMin, endMin,
@@ -113,8 +129,10 @@ public class RecommendService {
                     modes = verified.modes();
                 } catch (RouteException e) {
                     routeFailed = true;
+                    routeNanos += System.nanoTime() - routeStart;
                     break;
                 }
+                routeNanos += System.nanoTime() - routeStart;
             }
             if (picks.isEmpty() || (!courses.isEmpty() && picks.size() < minPlaces)) {
                 continue;
@@ -127,10 +145,13 @@ public class RecommendService {
             courses.add(toCourse(id, "basic", reason, picks, startMin, endMin, modes, notes));
         }
         if (courses.isEmpty()) {
+            logTiming(startedAt, assembleNanos, routeNanos, geminiNanos);
             return new RecommendResponse(List.of(), routeFailed ? "ROUTE_FAIL" : "NO_COURSE", geminiNotes);
         }
         if (useGemini && courses.size() > 1) {
+            long geminiStart = System.nanoTime();
             GeminiRanker.Result ranked = geminiRanker.rank(input, courses, maxCourses);
+            geminiNanos += System.nanoTime() - geminiStart;
             geminiNotes.addAll(ranked.notes());
             courses = applyChoices(courses, ranked.choices(), maxCourses);
         } else if (courses.size() > maxCourses) {
@@ -139,6 +160,7 @@ public class RecommendService {
         log.info("구글 사용량: 상세 {}건, 검색 {}건 (실제 호출 기준) / 재사용: 상세 {}건, 매칭 {}건 / 코스 {}개",
                 budget.googleFetches(), budget.searchCalls(),
                 budget.googleReuses(), budget.searchReuses(), courses.size());
+        logTiming(startedAt, assembleNanos, routeNanos, geminiNanos);
         return new RecommendResponse(courses, "OK", geminiNotes);
     }
 

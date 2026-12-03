@@ -249,7 +249,8 @@
       "공연"
     ],
     "open": "12:00",
-    "close": "18:00"
+    "close": "18:00",
+    "enabled": false
   },
   "reviewBonus": false,
   "duplicateRule": {
@@ -407,7 +408,11 @@
     "enabled": true,
     "model": "gemini-3.5-flash-lite",
     "candidateCourses": 5,
-    "timeoutSeconds": 40
+    "timeoutSeconds": 25
+  },
+  "kakao": {
+    "connectTimeoutSeconds": 3,
+    "readTimeoutSeconds": 10
   },
   "placeMatching": {
     "enabled": true,
