@@ -387,7 +387,7 @@
     ],
     "maxPlaces": 6,
     "maxVerifyPerSlot": 20,
-    "maxGoogleCallsPerRequest": 100,
+    "maxGoogleCallsPerRequest": 200,
     "mealEarlyMin": 0,
     "requireGoogleMatch": true,
     "dinnerPlan": {
@@ -395,7 +395,7 @@
     },
     "maxCourses": 3,
     "minPlacesPerCourse": 3,
-    "maxGoogleSearchesPerRequest": 200,
+    "maxGoogleSearchesPerRequest": 400,
     "forcedMealEarlyMin": 60,
     "requireKnownHours": true
   },
