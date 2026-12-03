@@ -162,7 +162,9 @@ public final class PlaceLookupService {
     /** Decision only concerns data eligibility, NOT opening at a planned arrival time. */
     public Result lookup(String kakaoId, String theme, LocalDate visitDate) {
         validate(kakaoId, theme, visitDate);
-        return evaluate(kakaoId, theme, visitDate, mappings.get(kakaoId));
+        JsonNode mapping = mappings.get(kakaoId);
+        if (mapping == null) mapping = runtime.get(kakaoId);
+        return evaluate(kakaoId, theme, visitDate, mapping);
     }
 
     private Result evaluate(String kakaoId, String theme, LocalDate visitDate, JsonNode mapping) {
