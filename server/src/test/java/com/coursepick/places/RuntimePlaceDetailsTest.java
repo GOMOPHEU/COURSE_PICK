@@ -66,7 +66,7 @@ class RuntimePlaceDetailsTest {
         var curated = new PlaceLookupService(google, mappings, official);
         curated.enableRuntimeMatching(cache, 10);
         assertThat(curated.lookup("123", "food", date).decision()).isEqualTo("EXCLUDE");
-        verify(google, times(3)).fetch("runtime-id");
+        verify(google, times(2)).fetch("runtime-id");
     }
 
     private void assertDetails(PlaceLookupService service) throws Exception {

@@ -98,6 +98,7 @@ export async function getPlaceDetails(place: Pick<Place, 'kakaoId' | 'theme' | '
     address: typeof details.address === 'string' ? details.address : undefined,
     photoUrl: typeof details.photoUrl === 'string' && details.photoUrl.startsWith('https://') ? details.photoUrl : undefined,
     openingHours: 'openingHours' in details && typeof details.openingHours === 'string' ? details.openingHours : undefined,
+    hoursSource: details.source === 'official' ? 'official' as const : details.source === 'google' ? 'google' as const : undefined,
     rating: 'rating' in details && typeof details.rating === 'number' ? details.rating : undefined,
     openCheck: openCheck === 'OPEN' || openCheck === 'CLOSED' || openCheck === 'UNKNOWN' ? openCheck : undefined,
   };

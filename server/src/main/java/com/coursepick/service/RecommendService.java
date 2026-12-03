@@ -136,7 +136,9 @@ public class RecommendService {
         } else if (courses.size() > maxCourses) {
             courses = renumber(new ArrayList<>(courses.subList(0, maxCourses)));
         }
-        log.info("구글 사용량: 상세 {}건, 검색 {}건, 코스 {}개", budget.googleCalls(), budget.searchCalls(), courses.size());
+        log.info("구글 사용량: 상세 {}건, 검색 {}건 (실제 호출 기준) / 재사용: 상세 {}건, 매칭 {}건 / 코스 {}개",
+                budget.googleFetches(), budget.searchCalls(),
+                budget.googleReuses(), budget.searchReuses(), courses.size());
         return new RecommendResponse(courses, "OK", geminiNotes);
     }
 

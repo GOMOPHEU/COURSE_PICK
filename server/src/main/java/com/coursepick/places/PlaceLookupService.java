@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
+import java.time.Clock;
 
 /** Reusable from a Spring @Bean; this module intentionally doesn't create a server. */
 public final class PlaceLookupService {
@@ -26,6 +27,12 @@ public final class PlaceLookupService {
     private final Map<String, JsonNode> mappings = new HashMap<>();
     private final Map<String, JsonNode> official = new HashMap<>();
     private final Map<String, JsonNode> runtime = new ConcurrentHashMap<>();
+    private record CachedDetails(LocalDate day, GooglePlacesClient.Details details) {}
+    private final Map<String, CachedDetails> detailsCache = new ConcurrentHashMap<>();
+    private Clock clock = Clock.system(ZoneId.of("Asia/Seoul"));
+    private int detailFetchTotal;
+    private int detailReuseTotal;
+    private int searchReuseTotal;
     private final ObjectMapper writer = new ObjectMapper();
     private Path runtimePath;
     private int dailySearchLimit;
@@ -83,6 +90,42 @@ public final class PlaceLookupService {
         return searchTotal;
     }
 
+    public synchronized int searchReuseCount() {
+        return searchReuseTotal;
+    }
+
+    public synchronized int detailFetchCount() {
+        return detailFetchTotal;
+    }
+
+    public synchronized int detailReuseCount() {
+        return detailReuseTotal;
+    }
+
+    void useClock(Clock clock) {
+        this.clock = clock;
+    }
+
+    private GooglePlacesClient.Details details(String placeId) {
+        LocalDate today = LocalDate.now(clock);
+        CachedDetails cached = detailsCache.get(placeId);
+        if (cached != null && cached.day().equals(today)) {
+            synchronized (this) {
+                detailReuseTotal++;
+            }
+            return cached.details();
+        }
+        GooglePlacesClient.Details fresh = google.fetch(placeId);
+        synchronized (this) {
+            detailFetchTotal++;
+        }
+        detailsCache.values().removeIf(c -> !c.day().equals(today));
+        if (fresh != null && fresh.state() != GooglePlacesClient.State.API_ERROR) {
+            detailsCache.put(placeId, new CachedDetails(today, fresh));
+        }
+        return fresh;
+    }
+
     private static void validate(String kakaoId, String theme, LocalDate visitDate) {
         if (kakaoId == null || kakaoId.isBlank() || visitDate == null || theme == null
             || !Set.of("cafe", "food", "walk", "shopping", "history", "culture").contains(theme))
@@ -107,7 +150,12 @@ public final class PlaceLookupService {
 
     private JsonNode resolveRuntime(KakaoPlace place) {
         JsonNode cached = runtime.get(place.id());
-        if (cached != null) return cached;
+        if (cached != null) {
+            synchronized (this) {
+                searchReuseTotal++;
+            }
+            return cached;
+        }
         if (!takeSearchSlot()) return statusRow(place.id(), "api_error", null, List.of(), "SEARCH_LIMIT");
         String address = place.roadAddress() == null || place.roadAddress().isBlank() ? place.address() : place.roadAddress();
         Optional<List<JsonNode>> found = google.searchText(place.name() + " " + address, place.lat(), place.lng());
@@ -120,7 +168,7 @@ public final class PlaceLookupService {
     }
 
     private synchronized boolean takeSearchSlot() {
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        LocalDate today = LocalDate.now(clock);
         if (!today.equals(searchDay)) {
             searchDay = today;
             searchToday = 0;
@@ -187,7 +235,7 @@ public final class PlaceLookupService {
         if (status.equals("api_error")) return result(kakaoId, "KEEP_UNKNOWN", "unknown", "MATCH_API_ERROR", null, null);
         if (status.equals("review")) return result(kakaoId, "NEEDS_REVIEW", "unknown", "MATCH_REVIEW_REQUIRED", null, null);
         if (status.equals("matched")) {
-            GooglePlacesClient.Details details = google.fetch(googlePlaceId);
+            GooglePlacesClient.Details details = details(googlePlaceId);
             if (details.state() == GooglePlacesClient.State.API_ERROR)
                 return result(kakaoId, "KEEP_UNKNOWN", "unknown", details.errorCode(), details, null);
             if (details.state() == GooglePlacesClient.State.NOT_FOUND)
