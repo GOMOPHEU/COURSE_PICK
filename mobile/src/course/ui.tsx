@@ -1,5 +1,6 @@
 import type { ComponentRef, PropsWithChildren, Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export const colors = {
   bg: '#f5f8f4', surface: '#fff', text: '#1d332a', muted: '#55675d', line: '#dde7de',
@@ -11,11 +12,13 @@ export function Screen({ title, subtitle, children, scrollRef, style, centered =
   style?: StyleProp<ViewStyle>; centered?: boolean;
 }>) {
   return (
-    <ScrollView ref={scrollRef} style={styles.page} contentContainerStyle={[styles.body, style]} keyboardShouldPersistTaps="handled">
-      {title && <Text style={[styles.title, centered && styles.centered]} accessibilityRole="header">{title}</Text>}
-      {subtitle && <Text style={[styles.caption, centered && styles.centered]}>{subtitle}</Text>}
-      {children}
-    </ScrollView>
+    <SafeAreaView edges={['bottom']} style={styles.page}>
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.body, style]} keyboardShouldPersistTaps="handled">
+        {title && <Text style={[styles.title, centered && styles.centered]} accessibilityRole="header">{title}</Text>}
+        {subtitle && <Text style={[styles.caption, centered && styles.centered]}>{subtitle}</Text>}
+        {children}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

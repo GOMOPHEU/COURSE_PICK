@@ -7,7 +7,8 @@ import { visitDateLabel } from './schedule';
 import { SeoulIllustration } from './seoul-illustration';
 import { Card, colors, Copy, ErrorText, Heading } from './ui';
 
-const operatingStatus = { confirmed: '영업 확인', official: '공식 안내 기준', unknown: '운영정보 미확인' };
+const unknownHours = '운영시간을 확인하지 못했어요. 방문 전 시설 홈페이지에서 운영시간과 휴관일을 확인해 주세요.';
+const operatingStatus = { confirmed: '영업 확인', official: '공식 안내 기준', unknown: unknownHours };
 const hoursSourceLabel = { official: '공식 안내', google: 'Google Maps' };
 
 export function PlaceDetails({ place, date, demo }: { place: Place; date: string; demo: boolean }) {
@@ -38,6 +39,8 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
   }, [place, date, demo]);
 
   const address = place.address?.trim() || details?.address?.trim();
+  const openCheck = details?.openCheck;
+  const hoursUnconfirmed = openCheck === 'UNKNOWN' ? !details?.openingHours : !openCheck && place.openStatus === 'unknown';
 
   return (
     <>
@@ -51,14 +54,14 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
       {!demo && !details && !error && <ActivityIndicator color={colors.primary} accessibilityLabel="장소 상세 불러오는 중" />}
       <Card style={styles.hours}>
         <Heading>{visitDateLabel(date)} 운영정보</Heading>
-        {!details?.openCheck && <Copy>{operatingStatus[place.openStatus]}</Copy>}
-        {details?.openCheck === 'OPEN' && <Copy>방문 예정 시간에 영업 중이에요.</Copy>}
-        {details?.openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
-        {details?.openCheck === 'UNKNOWN' && <Copy>방문 예정 시간의 영업 여부를 확인할 수 없어요.</Copy>}
+        {!openCheck && <Copy>{operatingStatus[place.openStatus]}</Copy>}
+        {openCheck === 'OPEN' && <Copy>방문 예정 시간에 영업 중이에요.</Copy>}
+        {openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
+        {openCheck === 'UNKNOWN' && <Copy>{hoursUnconfirmed ? unknownHours : '방문 예정 시간의 영업 여부를 확인할 수 없어요.'}</Copy>}
         {details?.openingHours && details.hoursSource && (
           <Copy>영업시간 {details.openingHours} · {hoursSourceLabel[details.hoursSource]}</Copy>
         )}
-        {!demo && <Copy>영업시간과 휴무일은 바뀔 수 있어요. 방문 전에 장소의 공식 안내를 확인해 주세요.</Copy>}
+        {!demo && !hoursUnconfirmed && <Copy>영업시간과 휴무일은 바뀔 수 있어요. 방문 전에 장소의 공식 안내를 확인해 주세요.</Copy>}
       </Card>
       {details?.rating !== undefined && <Copy>별점 {details.rating} · Google Maps</Copy>}
     </>

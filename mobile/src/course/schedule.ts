@@ -23,8 +23,14 @@ export function timeAt(total: number) {
 }
 
 export const timeStep = 5;
-export const lastEndTime = 24 * 60 - timeStep;
-export const lastStartTime = lastEndTime - timeStep;
+export const firstStartTime = 8 * 60;
+export const lastStartTime = 20 * 60;
+export const lastEndTime = 22 * 60;
+export const maxDuration = 8 * 60;
+
+export function latestEndTime(start: number) {
+  return Math.min(lastEndTime, start + maxDuration);
+}
 
 export function nextTimeSlot(total: number) {
   return Math.ceil(total / timeStep) * timeStep;
@@ -51,9 +57,10 @@ export function durationLabel(total: number) {
 export function moveStart(request: RecommendRequest, start: number) {
   const previousEnd = Math.min(lastEndTime, nextTimeSlot(minutes(request.endTime)));
   const duration = Math.max(timeStep, nextTimeSlot(previousEnd - minutes(request.startTime)));
+  const end = start < previousEnd ? previousEnd : start + duration;
   return {
     startTime: timeAt(start),
-    endTime: timeAt(start < previousEnd ? previousEnd : Math.min(lastEndTime, start + duration)),
+    endTime: timeAt(Math.min(latestEndTime(start), end)),
   };
 }
 
@@ -68,12 +75,17 @@ export function validateFields(request: RecommendRequest, now = seoulNow()): Sur
       date.toISOString().slice(0, 10) !== request.date) errors.date = '방문 날짜를 선택해 주세요.';
   else if (request.date < now.date) errors.date = '오늘 또는 이후 날짜를 선택해 주세요.';
   if (!isClockTime(request.startTime)) errors.startTime = '출발 시각을 선택해 주세요.';
-  else if (request.date === now.date && request.startTime < now.time) {
+  else if (minutes(request.startTime) < firstStartTime || minutes(request.startTime) > lastStartTime) {
+    errors.startTime = '출발 시각은 08:00부터 20:00까지 선택해 주세요.';
+  } else if (request.date === now.date && request.startTime < now.time) {
     errors.startTime = '이미 지난 시각에는 출발할 수 없어요.';
   }
   if (!isClockTime(request.endTime)) errors.endTime = '종료 시각을 선택해 주세요.';
+  else if (minutes(request.endTime) > lastEndTime) errors.endTime = '종료 시각은 22:00까지 선택해 주세요.';
   else if (isClockTime(request.startTime) && request.endTime <= request.startTime) {
     errors.endTime = '종료 시각은 출발 시각보다 늦어야 해요.';
+  } else if (isClockTime(request.startTime) && minutes(request.endTime) > latestEndTime(minutes(request.startTime))) {
+    errors.endTime = '이용 시간은 최대 8시간까지 선택할 수 있어요.';
   }
   if (request.transport !== 'walk' && request.transport !== 'transit') errors.transport = '이동수단을 선택해 주세요.';
   if (!request.themes.length) errors.themes = '테마를 1개 이상 선택해 주세요.';
