@@ -3,8 +3,8 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollView } from 'react-native';
 
 import { startPoints, themes, transportLabels, type Theme } from '@/course/contracts';
-import { alarmTime, lastEndTime, lastStartTime, minutes, moveStart, nextDate, nextTimeSlot,
-  seoulNow, validateFields, visitDateLabel, type SurveyErrors } from '@/course/schedule';
+import { alarmTime, firstStartTime, lastStartTime, latestEndTime, minutes, moveStart, nextDate, nextTimeSlot,
+  seoulNow, timeStep, validateFields, visitDateLabel, type SurveyErrors } from '@/course/schedule';
 import { ClockPicker, DatePicker } from '@/course/schedule-picker';
 import { useCourseStore } from '@/course/store';
 import { Button, Card, ChoiceGroup, colors, Screen, SelectionField } from '@/course/ui';
@@ -32,7 +32,7 @@ export default function Survey() {
   const fieldOffsets = useRef<Partial<Record<keyof SurveyErrors, number>>>({});
   const errors = checkedAt ? validateFields(request, checkedAt) : {};
   const currentSlot = nextTimeSlot(minutes(now.time));
-  const startFloor = request.date === now.date ? currentSlot : 0;
+  const startFloor = request.date === now.date ? Math.max(firstStartTime, currentSlot) : firstStartTime;
   const earliestDate = currentSlot > lastStartTime ? nextDate(now.date) : now.date;
   const closePicker = () => setPicker(null);
 
@@ -80,14 +80,15 @@ export default function Survey() {
           style={styles.timeField} onPress={() => openPicker('end')} />
       </View>
       {picker === 'date' && <DatePicker value={request.date} minimum={earliestDate} onClose={closePicker} onSelect={date => {
-        const minimum = date === now.date ? currentSlot : 0;
+        const minimum = date === now.date ? Math.max(firstStartTime, currentSlot) : firstStartTime;
         const start = Math.min(lastStartTime, nextTimeSlot(minutes(request.startTime)));
         selectSchedule({ date, ...moveStart(request, Math.max(minimum, start)) });
       }} />}
       {picker === 'start' && <ClockPicker title="출발 시각 선택" value={request.startTime} minimum={startFloor}
         maximum={lastStartTime} onClose={closePicker} onSelect={time => selectSchedule(moveStart(request, minutes(time)))} />}
       {picker === 'end' && <ClockPicker title="종료 시각 선택" value={request.endTime}
-        minimum={Math.max(startFloor, minutes(request.startTime) + 1)} maximum={lastEndTime}
+        minimum={Math.max(startFloor, minutes(request.startTime) + timeStep)}
+        maximum={latestEndTime(minutes(request.startTime))}
         onClose={closePicker} onSelect={endTime => selectSchedule({ endTime })} />}
         <ChoiceGroup title="이동 수단" columns={2} error={errors.transport}
           onLayout={event => rememberField('transport', event)} options={[

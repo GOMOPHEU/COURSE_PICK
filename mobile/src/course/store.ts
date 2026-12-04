@@ -1,18 +1,20 @@
 import { create } from 'zustand';
 
 import type { RecommendRequest, RecommendResponse } from './contracts';
-import { lastEndTime, lastStartTime, minutes, nextDate, seoulNow, timeAt } from './schedule';
+import { firstStartTime, lastStartTime, latestEndTime, minutes, nextDate, seoulNow, timeAt } from './schedule';
 
 function initialRequest(): RecommendRequest {
   const now = seoulNow();
   const currentMinute = minutes(now.time);
   const hasTimeToday = currentMinute <= lastStartTime;
-  const initialStart = hasTimeToday ? Math.min(Math.ceil((currentMinute + 1) / 30) * 30, lastStartTime) : 9 * 60;
+  const initialStart = hasTimeToday
+    ? Math.max(firstStartTime, Math.min(Math.ceil((currentMinute + 1) / 30) * 30, lastStartTime))
+    : 9 * 60;
   return {
     startPointId: 'anguk-stn',
     date: hasTimeToday ? now.date : nextDate(now.date),
     startTime: timeAt(initialStart),
-    endTime: timeAt(Math.min(lastEndTime, initialStart + 120)),
+    endTime: timeAt(Math.min(latestEndTime(initialStart), initialStart + 120)),
     transport: 'walk',
     themes: [],
   };
