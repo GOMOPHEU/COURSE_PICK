@@ -2,18 +2,21 @@ package com.coursepick.gemini;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.coursepick.assemble.CourseAssembler.Input;
 import com.coursepick.config.CoursepickSettings;
 import com.coursepick.dto.RecommendResponse.Course;
+import com.coursepick.dto.RecommendResponse.Leg;
 import com.coursepick.dto.RecommendResponse.Place;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.ObjectProvider;
 
 class GeminiRankerTest {
@@ -25,7 +28,8 @@ class GeminiRankerTest {
     @SuppressWarnings("unchecked")
     void setUp() throws Exception {
         CoursepickSettings settings = new CoursepickSettings(
-                new ObjectMapper().readTree("{\"gemini\": {\"enabled\": true, \"candidateCourses\": 5}}"));
+                new ObjectMapper().readTree("{\"gemini\": {\"enabled\": true, \"candidateCourses\": 5}, "
+                        + "\"mealWindows\": {\"lunch\": {\"from\": \"11:00\", \"latestStart\": \"13:30\"}}}"));
         client = mock(GeminiClient.class);
         ObjectProvider<GeminiClient> provider = mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(client);
@@ -100,5 +104,75 @@ class GeminiRankerTest {
 
         assertThat(result.choices()).isEmpty();
         assertThat(result.notes()).anyMatch(n -> n.contains("503"));
+    }
+
+    private Course threePlaces() {
+        List<Place> places = List.of(
+                new Place(1, "k1", "운현궁", "history", 37.57, 126.98, "11:06", 30, "confirmed"),
+                new Place(2, "k2", "모던김밥", "food", 37.57, 126.98, "11:40", 60, "confirmed"),
+                new Place(3, "k3", "창덕궁", "history", 37.57, 126.98, "12:50", 90, "confirmed"));
+        List<Leg> legs = List.of(
+                new Leg("start", 1, "walk", 6), new Leg(1, 2, "walk", 4), new Leg(2, 3, "transit", 10));
+        return new Course("c1", "basic", places, legs, 230, "14:20", "relaxed", "기본", List.of());
+    }
+
+    @Test
+    void sendsLegMinutesMealWindowAndCompanionAsEvidence() {
+        when(client.generate(any(), any())).thenReturn("{\"picks\":[]}");
+
+        ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        ArgumentCaptor<String> prompt = ArgumentCaptor.forClass(String.class);
+        verify(client).generate(prompt.capture(), any());
+        assertThat(prompt.getValue())
+                .contains("\"직전이동\":\"도보 4분\"")
+                .contains("\"식사시간대\":\"점심\"")
+                .contains("점심 시간에 맞춘 식사: 모던김밥")
+                .contains("\"동행\":\"가족\"")
+                .contains("가장 긴 이동 10분");
+    }
+
+    @Test
+    void dropsReasonsThatListMoreThanTwoPlaceNames() {
+        when(client.generate(any(), any())).thenReturn("""
+                {"picks":[{"courseId":"c1","reason":"운현궁과 모던김밥, 창덕궁을 둘러보는 코스예요"}]}
+                """);
+
+        GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        assertThat(result.choices().get(0).reason()).isEmpty();
+        assertThat(result.notes()).anyMatch(n -> n.contains("3개 나열"));
+    }
+
+    @Test
+    void dropsReasonsWithListingWords() {
+        when(client.generate(any(), any())).thenReturn("""
+                {"picks":[{"courseId":"c1","reason":"운현궁을 경유하며 산책하는 코스예요"}]}
+                """);
+
+        GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        assertThat(result.choices().get(0).reason()).isEmpty();
+    }
+
+    @Test
+    void dropsReasonsNotInHaeyoStyle() {
+        when(client.generate(any(), any())).thenReturn("""
+                {"picks":[{"courseId":"c1","reason":"이동이 짧아 걷는 부담이 적은 코스입니다."}]}
+                """);
+
+        GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        assertThat(result.choices().get(0).reason()).isEmpty();
+    }
+
+    @Test
+    void keepsReasonsThatGiveEvidenceInHaeyoStyle() {
+        String reason = "이동이 모두 10분 안쪽이라 걷는 부담이 적고, 점심 시간에 맞춰 모던김밥에 들러요.";
+        when(client.generate(any(), any())).thenReturn("{\"picks\":[{\"courseId\":\"c1\",\"reason\":\"" + reason + "\"}]}");
+
+        GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        assertThat(result.choices().get(0).reason()).isEqualTo(reason);
     }
 }
