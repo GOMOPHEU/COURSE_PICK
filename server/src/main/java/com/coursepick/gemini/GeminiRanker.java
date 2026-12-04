@@ -135,6 +135,9 @@ public class GeminiRanker {
                 return "나열 표현(" + word + ")을 써서";
             }
         }
+        if (reason.contains("빠듯")) {
+            return "'빠듯' 표현을 써서";
+        }
         String end = reason.replaceAll("[.!\\s]+$", "");
         if (!end.endsWith("요")) {
             return "해요체가 아니라서";
@@ -178,6 +181,7 @@ public class GeminiRanker {
                 .append("3. 장소 이름은 최대 2개까지만 쓴다. 근거와 관련된 장소만 고른다.\n")
                 .append("4. 장소를 방문 순서대로 늘어놓지 않는다. '~를 경유하며', '~를 거쳐', 'A, B, C를 차례로' 같은 나열 표현은 쓰지 않는다.\n")
                 .append("5. 문장은 해요체로 끝낸다(예: ~해요, ~들러요, ~좋아요). 반말이나 '~습니다'는 쓰지 않는다.\n")
+                .append("   시간이 꽉 찬 코스는 '빠듯'이 아니라 '알찬 일정'으로 표현한다.\n")
                 .append("6. 데이터에 없는 사실(분위기, 가격, 메뉴, 혼잡도 등)은 지어내지 않는다.\n")
                 .append("7. 코스의 빠진선택테마에 적힌 테마는 그 코스에 없으니 포함한다고 쓰지 않는다. ")
                 .append("장소의 테마는 데이터의 테마 값만 따르고 이름에서 추측하지 않는다.\n\n");
@@ -192,7 +196,7 @@ public class GeminiRanker {
         node.put("courseId", course.courseId());
         node.put("총소요분", course.totalMinutes());
         node.put("종료", course.endAt());
-        node.put("시간여유", "relaxed".equals(course.fit()) ? "여유" : "빠듯");
+        node.put("시간여유", "relaxed".equals(course.fit()) ? "여유" : "알찬");
         int longest = 0;
         int walkTotal = 0;
         ArrayNode places = node.putArray("장소");

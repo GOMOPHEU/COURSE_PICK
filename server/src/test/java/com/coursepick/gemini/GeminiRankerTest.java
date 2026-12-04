@@ -129,7 +129,9 @@ class GeminiRankerTest {
                 .contains("\"식사시간대\":\"점심\"")
                 .contains("점심 시간에 맞춘 식사: 모던김밥")
                 .contains("\"동행\":\"가족\"")
-                .contains("가장 긴 이동 10분");
+                .contains("가장 긴 이동 10분")
+                .contains("\"시간여유\":\"여유\"")
+                .doesNotContain("\"시간여유\":\"빠듯\"");
     }
 
     @Test
@@ -174,5 +176,16 @@ class GeminiRankerTest {
         GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
 
         assertThat(result.choices().get(0).reason()).isEqualTo(reason);
+    }
+
+    @Test
+    void dropsReasonsThatSayTight() {
+        when(client.generate(any(), any())).thenReturn("""
+                {"picks":[{"courseId":"c1","reason":"일정이 빠듯하지만 창덕궁을 넉넉히 둘러봐요"}]}
+                """);
+
+        GeminiRanker.Result result = ranker.rank(input(), List.of(threePlaces(), course("c2")), 1);
+
+        assertThat(result.choices().get(0).reason()).isEmpty();
     }
 }
