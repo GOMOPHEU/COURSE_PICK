@@ -13,7 +13,7 @@ export default function Layout() {
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.bg },
       }}>
-        <Stack.Screen name="index" options={{ title: '코스픽' }} />
+        <Stack.Screen name="index" options={{ title: '코스픽', headerShown: false }} />
         <Stack.Screen name="survey" options={{ title: '코스픽 · 코스 취향 설정' }} />
         <Stack.Screen name="confirm" options={{ title: '입력 조건 확인' }} />
         <Stack.Screen name="recommend" options={{ title: '코스 추천' }} />
