@@ -7,7 +7,7 @@ import { durationLabel, minutes, timeAt, visitDateLabel } from '@/course/schedul
 import { useCourseStore } from '@/course/store';
 import { Button, Card, colors, Copy, FitBadge, Heading, Screen } from '@/course/ui';
 
-const openStatus = { confirmed: '영업 확인', official: '공식 안내 기준', unknown: '운영정보 미확인' };
+const openStatus = { confirmed: '영업 확인', official: '공식 안내 기준', manual_research: '직접 조사', unknown: '운영정보 미확인' };
 
 export default function CourseDetail() {
   const { courseId } = useLocalSearchParams<{ courseId: string }>();

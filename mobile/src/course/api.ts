@@ -29,7 +29,7 @@ function isPlace(value: unknown): value is Place {
     (value.address == null || typeof value.address === 'string') &&
     isCoordinate(value.lat, 90) && isCoordinate(value.lng, 180) && isClockTime(value.arriveAt) &&
     isInteger(value.stayMinutes, 0) &&
-    (value.openStatus === 'confirmed' || value.openStatus === 'official' || value.openStatus === 'unknown');
+    (value.openStatus === 'confirmed' || value.openStatus === 'official' || value.openStatus === 'manual_research' || value.openStatus === 'unknown');
 }
 
 function isLeg(value: unknown): value is Course['legs'][number] {
@@ -98,7 +98,7 @@ export async function getPlaceDetails(place: Pick<Place, 'kakaoId' | 'theme' | '
     address: typeof details.address === 'string' ? details.address : undefined,
     photoUrl: typeof details.photoUrl === 'string' && details.photoUrl.startsWith('https://') ? details.photoUrl : undefined,
     openingHours: 'openingHours' in details && typeof details.openingHours === 'string' ? details.openingHours : undefined,
-    hoursSource: details.source === 'official' ? 'official' as const : details.source === 'google' ? 'google' as const : undefined,
+    hoursSource: details.source === 'manual_research' ? 'manual_research' as const : details.source === 'official' ? 'official' as const : details.source === 'google' ? 'google' as const : undefined,
     rating: 'rating' in details && typeof details.rating === 'number' ? details.rating : undefined,
     openCheck: openCheck === 'OPEN' || openCheck === 'CLOSED' || openCheck === 'UNKNOWN' ? openCheck : undefined,
   };

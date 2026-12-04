@@ -8,8 +8,8 @@ import { SeoulIllustration } from './seoul-illustration';
 import { Card, colors, Copy, ErrorText, Heading } from './ui';
 
 const unknownHours = '운영시간을 확인하지 못했어요. 방문 전 시설 홈페이지에서 운영시간과 휴관일을 확인해 주세요.';
-const operatingStatus = { confirmed: '영업 확인', official: '공식 안내 기준', unknown: unknownHours };
-const hoursSourceLabel = { official: '공식 안내', google: 'Google Maps' };
+const operatingStatus = { confirmed: '영업 확인', official: '공식 안내 기준', manual_research: '직접 조사', unknown: unknownHours };
+const hoursSourceLabel = { official: '공식 안내', manual_research: '직접 조사', google: 'Google Maps' };
 
 export function PlaceDetails({ place, date, demo }: { place: Place; date: string; demo: boolean }) {
   const [details, setDetails] = useState<Awaited<ReturnType<typeof getPlaceDetails>> | null>(null);
@@ -55,6 +55,7 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
       <Card style={styles.hours}>
         <Heading>{visitDateLabel(date)} 운영정보</Heading>
         {!openCheck && <Copy>{operatingStatus[place.openStatus]}</Copy>}
+        {openCheck && !details?.openingHours && (details?.hoursSource === 'manual_research' || (!details?.hoursSource && place.openStatus === 'manual_research')) && <Copy>직접 조사</Copy>}
         {openCheck === 'OPEN' && <Copy>방문 예정 시간에 영업 중이에요.</Copy>}
         {openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
         {openCheck === 'UNKNOWN' && <Copy>{hoursUnconfirmed ? unknownHours : '방문 예정 시간의 영업 여부를 확인할 수 없어요.'}</Copy>}

@@ -25,6 +25,8 @@ import java.util.HashSet;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.ObjectProvider;
 
 class CourseAssemblerTest {
@@ -189,9 +191,10 @@ class CourseAssemblerTest {
         assertThat(picks.get(0).stayMin()).isEqualTo(60);
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(strings = {"official", "manual_research"})
     @SuppressWarnings("unchecked")
-    void dropsCandidatesWithoutGoogleMatch() throws Exception {
+    void dropsCandidatesWithoutGoogleMatch(String source) throws Exception {
         String openAllDay = """
                 {"kakaoId": "h1", "verificationStatus": "verified",
                  "hours": {"weekly": [{"days": [1,2,3,4,5,6,7], "open": "09:00", "close": "21:00"}]},
@@ -200,7 +203,7 @@ class CourseAssemblerTest {
         JsonNode official = new ObjectMapper().readTree(openAllDay);
         PlaceLookupService lookup = mock(PlaceLookupService.class);
         when(lookup.lookup(argThat((KakaoPlace p) -> p != null && p.id().equals("h1")), eq("history"), any(LocalDate.class)))
-                .thenReturn(new PlaceLookupService.Result("h1", "CHECK_HOURS", "official", "R", null, official));
+                .thenReturn(new PlaceLookupService.Result("h1", "CHECK_HOURS", source, "R", null, official));
         when(lookup.lookup(argThat((KakaoPlace p) -> p != null && p.id().equals("h2")), eq("history"), any(LocalDate.class)))
                 .thenReturn(new PlaceLookupService.Result("h2", "KEEP_UNKNOWN", "unknown", "MAPPING_NOT_BUILT", null, null));
         ObjectProvider<PlaceLookupService> provider = mock(ObjectProvider.class);
@@ -216,7 +219,7 @@ class CourseAssemblerTest {
         List<Pick> picks = strict.assemble(input("2026-11-28", "14:00", "16:00", List.of("history"), null));
 
         assertThat(picks).extracting(p -> p.place().id()).containsExactly("h1");
-        assertThat(picks.get(0).openStatus()).isEqualTo("confirmed");
+        assertThat(picks.get(0).openStatus()).isEqualTo(source.equals("manual_research") ? "manual_research" : "confirmed");
     }
 
     @Test

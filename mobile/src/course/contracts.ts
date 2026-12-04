@@ -36,7 +36,7 @@ export interface Place {
   lng: number;
   arriveAt: string;
   stayMinutes: number;
-  openStatus: 'confirmed' | 'official' | 'unknown';
+  openStatus: 'confirmed' | 'official' | 'manual_research' | 'unknown';
 }
 
 export interface Course {

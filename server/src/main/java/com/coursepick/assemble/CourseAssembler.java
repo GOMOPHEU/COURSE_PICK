@@ -687,7 +687,7 @@ public class CourseAssembler {
         for (Eligible e : list) {
             result.add(new Candidate(e.place().id(), e.place().distanceM(), e.rating(), e.reviews(), themeMatch,
                     companionMatch(ctx.input, e, theme),
-                    "confirmed".equals(e.openStatus()), 0.0));
+                    ("confirmed".equals(e.openStatus()) || "manual_research".equals(e.openStatus())), 0.0));
         }
         return result;
     }
@@ -765,6 +765,10 @@ public class CourseAssembler {
         }
         int maxSearches = planning.path("maxGoogleSearchesPerRequest").asInt(60);
         String id = e.place().id();
+        if (ctx.lookup.isRecommendationExcluded(id)) {
+            ctx.reject(theme, id, "제외 대상 장소");
+            return null;
+        }
         if (ctx.budget.googleCalls >= maxCalls || ctx.budget.searchCalls >= maxSearches) {
             if (strict) {
                 ctx.reject(theme, id, "구글 확인 한도 초과");
@@ -833,7 +837,8 @@ public class CourseAssembler {
             ctx.reject(theme, id, "영업시간 확인 불가");
             return null;
         }
-        String status = "OPEN".equals(response.openCheck()) ? "confirmed" : "unknown";
+        String status = "OPEN".equals(response.openCheck())
+                ? ("manual_research".equals(response.source()) ? "manual_research" : "confirmed") : "unknown";
         return e.verified(status, response.rating(), response.userRatingCount());
     }
 

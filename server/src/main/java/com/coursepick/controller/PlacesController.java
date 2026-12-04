@@ -133,7 +133,7 @@ public class PlacesController {
     }
 
     private static String hoursText(PlaceLookupResponse response, LocalDate visitDate) {
-        if ("official".equals(response.source())) {
+        if ("official".equals(response.source()) || "manual_research".equals(response.source())) {
             return OfficialHoursText.describe(response.official(), visitDate);
         }
         java.util.List<String> parts = new java.util.ArrayList<>();

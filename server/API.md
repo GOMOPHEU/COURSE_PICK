@@ -101,7 +101,7 @@
 | `courses[].notes` | 선택한 테마가 이 코스에 없을 때의 이유. 모든 테마가 들어갔으면 빈 배열 |
 | `legs[].mode` | `walk` 또는 `transit` |
 | `places[].address` | 카카오 도로명 주소, 없으면 지번 주소. 둘 다 없으면 항목 자체가 없음 |
-| `openStatus` | `confirmed`(영업 확인) 또는 `unknown`(운영정보 미확인) |
+| `openStatus` | `confirmed`(영업 확인), `manual_research`(직접 조사) 또는 `unknown`(운영정보 미확인) |
 | `fit` | `relaxed`(앱 표시: 여유 있는 일정) 또는 `tight`(앱 표시: 알찬 일정) |
 | `geminiNotes` | Gemini 호출 결과나 실패 사유. 화면에 보여 줄 필요는 없고 점검용 |
 
@@ -142,3 +142,10 @@ $r.courses | ForEach-Object { "-- $($_.courseId) $($_.source) $($_.reason)"; $_.
 - 요청 한 번에(코스 전체 합산) 구글 상세 조회 100건, 검색 200건 상한이 있고, 실시간 매칭은 하루 검색 300회 상한입니다. 후보가 많은 테마는 상한에 걸려 코스가 줄 수 있습니다.
 - Gemini가 켜져 있으면 코스를 5개 만들어서 구글·길찾기 호출이 늘어납니다. Gemini가 과부하(503)면 재시도 후 기본 순서로 나갑니다.
 - 동행 규칙의 가산점은 장소 이름과 분류에 키워드가 있을 때만 줍니다. 구글 속성(아이 동반, 단체 이용 등)과 리뷰 키워드는 데이터를 못 가져와 반영하지 못했습니다. `partySize`도 아직 반영하지 않습니다.
+
+### 직접 조사 운영정보
+
+- `official-hours.json`의 `sourceType: "manual_research"`는 팀이 추천 적용을 승인한 직접 조사 기록입니다. `verificationStatus: "verified"`는 적용 가능한 상태를 뜻하며 공식 기관 출처라는 뜻은 아닙니다.
+- 장소 조회 응답의 `source`와 추천 장소의 `openStatus`는 `manual_research`로 전달됩니다. 앱은 ‘직접 조사’로 표시합니다. 조사 시간 밖에는 추천하지 않습니다.
+- `recommendation.exclude: true`인 확인된 장소는 Google 조회 및 시간 평가보다 먼저 제외합니다. 폐업으로 표시하지 않습니다.
+- 직접 조사에는 공식 URL이 없을 수 있어 승인된 조사 기록·사용자 제공 기록·확인일을 검사합니다. 기존 공식 자료의 URL 검증은 유지합니다.

@@ -59,8 +59,17 @@ public final class PlaceLookupService {
             String id = row.path("kakaoId").asText();
             if (id.isBlank() || official.putIfAbsent(id, row) != null)
                 throw new IOException("Invalid or duplicate official facility ID");
-            if (!row.path("sources").isArray() || (row.path("verificationStatus").asText().equals("verified") && row.path("sources").isEmpty()))
+            if (!row.path("sources").isArray() || (row.path("verificationStatus").asText().equals("verified") && !isManualResearch(row) && row.path("sources").isEmpty()))
                 throw new IOException("Official source required");
+            if (isManualResearch(row)) {
+                JsonNode research = row.path("manualResearch");
+                if (!research.path("appliedToRecommendation").asBoolean()
+                        || !"accepted".equals(research.path("reviewStatus").asText())
+                        || !research.path("userReport").isObject())
+                    throw new IOException("Accepted manual research required");
+                try { LocalDate.parse(row.path("checkedAt").asText()); }
+                catch (RuntimeException e) { throw new IOException("Invalid manual research date"); }
+            }
             for (JsonNode source : row.get("sources")) {
                 if (!source.path("url").asText().startsWith("https://")) throw new IOException("Invalid official URL");
                 try { LocalDate.parse(source.path("checkedAt").asText()); }
@@ -138,6 +147,8 @@ public final class PlaceLookupService {
 
     public Result lookup(KakaoPlace place, String theme, LocalDate visitDate) {
         validate(place.id(), theme, visitDate);
+        if (isExcluded(official.get(place.id())))
+            return evaluate(place.id(), theme, visitDate, null);
         JsonNode mapping = mappings.get(place.id());
         if (mapping == null) {
             JsonNode known = official.get(place.id());
@@ -216,10 +227,14 @@ public final class PlaceLookupService {
     }
 
     private Result evaluate(String kakaoId, String theme, LocalDate visitDate, JsonNode mapping) {
+        JsonNode policy = official.get(kakaoId);
+        if (isExcluded(policy))
+            return result(kakaoId, "EXCLUDE", sourceOf(policy),
+                policy.path("recommendation").path("reason").asText("MANUAL_RESEARCH_EXCLUSION"), null, policy);
         if (mapping == null) {
             JsonNode known = official.get(kakaoId);
             if (known != null && known.path("verificationStatus").asText().equals("verified") && known.hasNonNull("hours"))
-                return result(kakaoId, "CHECK_HOURS", "official", "OFFICIAL_RULES_REQUIRE_EVALUATION", null, known);
+                return researchedHours(kakaoId, known);
             return result(kakaoId, "KEEP_UNKNOWN", "unknown", "MAPPING_NOT_BUILT", null, null);
         }
         String status = mapping.path("status").asText();
@@ -231,7 +246,7 @@ public final class PlaceLookupService {
         }
         JsonNode verified = official.get(kakaoId);
         if (verified != null && verified.path("verificationStatus").asText().equals("verified") && verified.hasNonNull("hours"))
-            return result(kakaoId, "CHECK_HOURS", "official", "OFFICIAL_RULES_REQUIRE_EVALUATION", null, verified);
+            return researchedHours(kakaoId, verified);
         if (status.equals("api_error")) return result(kakaoId, "KEEP_UNKNOWN", "unknown", "MATCH_API_ERROR", null, null);
         if (status.equals("review")) return result(kakaoId, "NEEDS_REVIEW", "unknown", "MATCH_REVIEW_REQUIRED", null, null);
         if (status.equals("matched")) {
@@ -252,9 +267,32 @@ public final class PlaceLookupService {
         JsonNode facility = official.get(kakaoId);
         if (facility != null && facility.path("verificationStatus").asText().equals("verified")
             && facility.hasNonNull("hours"))
-            return result(kakaoId, "CHECK_HOURS", "official", "OFFICIAL_RULES_REQUIRE_EVALUATION", null, facility);
+            return researchedHours(kakaoId, facility);
         return result(kakaoId, "KEEP_UNKNOWN", "unknown", "OFFICIAL_HOURS_UNCONFIRMED", null, facility);
     }
+    private static boolean isManualResearch(JsonNode facility) {
+        return facility != null && "manual_research".equals(facility.path("sourceType").asText());
+    }
+
+    public boolean isRecommendationExcluded(String kakaoId) {
+        return isExcluded(official.get(kakaoId));
+    }
+
+    private static boolean isExcluded(JsonNode facility) {
+        return facility != null && "verified".equals(facility.path("verificationStatus").asText())
+            && facility.path("recommendation").path("exclude").asBoolean();
+    }
+
+    private static String sourceOf(JsonNode facility) {
+        return isManualResearch(facility) ? "manual_research" : "official";
+    }
+
+    private static Result researchedHours(String id, JsonNode facility) {
+        return result(id, "CHECK_HOURS", sourceOf(facility),
+            isManualResearch(facility) ? "MANUAL_RESEARCH_RULES_REQUIRE_EVALUATION" : "OFFICIAL_RULES_REQUIRE_EVALUATION",
+            null, facility);
+    }
+
     private static Result result(String id, String decision, String source, String reason,
                                  GooglePlacesClient.Details google, JsonNode official) {
         return new Result(id, decision, source, reason, google, official);
