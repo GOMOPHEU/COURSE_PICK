@@ -59,13 +59,25 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
         {openCheck === 'CLOSED' && <ErrorText message="방문 예정 시간에 이용할 수 없어요." />}
         {openCheck === 'UNKNOWN' && <Copy>{hoursUnconfirmed ? unknownHours : '방문 예정 시간의 영업 여부를 확인할 수 없어요.'}</Copy>}
         {details?.openingHours && details.hoursSource && (
-          <Copy>영업시간 {details.openingHours} · {hoursSourceLabel[details.hoursSource]}</Copy>
+          <Copy>영업시간 {details.hoursSource === 'google' ? visitDayHours(details.openingHours, date) : details.openingHours}
+            {' · '}{hoursSourceLabel[details.hoursSource]}</Copy>
         )}
         {!demo && !hoursUnconfirmed && <Copy>영업시간과 휴무일은 바뀔 수 있어요. 방문 전에 장소의 공식 안내를 확인해 주세요.</Copy>}
       </Card>
-      {details?.rating !== undefined && <Copy>별점 {details.rating} · Google Maps</Copy>}
+      {details?.rating !== undefined && <Copy>별점 {details.rating.toFixed(1)} · Google Maps</Copy>}
     </>
   );
+}
+
+const weekdayNames = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+
+// 구글 영업시간("월요일: … / 화요일: …")에서 방문 요일 한 줄만 고른다. 못 찾으면 전체를 그대로 보여 준다.
+function visitDayHours(hours: string, date: string) {
+  const day = new Date(date + 'T00:00:00Z').getUTCDay();
+  if (Number.isNaN(day)) return hours;
+  const prefix = weekdayNames[day] + ':';
+  const line = hours.split(' / ').map(part => part.trim()).find(part => part.startsWith(prefix));
+  return line ? line.slice(prefix.length).trim() || hours : hours;
 }
 
 const styles = StyleSheet.create({
