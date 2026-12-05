@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { startPoints, themes, transportLabels } from '@/course/contracts';
 import { courseTitle } from '@/course/course-summary';
@@ -67,6 +67,17 @@ export default function CourseDetail() {
       <Button title="지도와 길찾기" arrow onPress={() => router.push({
         pathname: '/course/[courseId]/map', params: { courseId: course.courseId },
       })} />
+      <Button title="코스 공유하기" secondary onPress={() => {
+        const lines = [
+          '[코스픽] ' + courseTitle(course, index),
+          [visitDateLabel(request.date), request.startTime + ' ' + (origin?.name ?? '') + ' 출발', transportLabels[request.transport]].join(' · '),
+          '',
+          ...course.places.map(place => place.order + '. ' + place.arriveAt + ' ' + place.name + ' (' + place.stayMinutes + '분)'),
+          '',
+          course.endAt + ' 예상 종료 · 총 ' + durationLabel(course.totalMinutes),
+        ];
+        Share.share({ message: lines.join('\n') }).catch(() => undefined);
+      }} />
     </Screen>
   );
 }
