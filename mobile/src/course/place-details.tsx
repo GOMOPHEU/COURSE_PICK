@@ -45,7 +45,7 @@ export function PlaceDetails({ place, date, demo }: { place: Place; date: string
   return (
     <>
       {details?.photoUrl && !photoFailed ? <Image source={{ uri: details.photoUrl }} accessibilityLabel="장소 사진"
-        style={styles.photo} onError={() => setPhotoFailed(true)} /> : <SeoulIllustration />}
+        style={styles.photo} onError={() => setPhotoFailed(true)} /> : <SeoulIllustration theme={place.theme} />}
       <Text style={styles.title} accessibilityRole="header">{place.name}</Text>
       <Copy>{themes[place.theme]}</Copy>
       {demo && <Copy>시연용 장소 · 실제 사진과 주소는 미확인</Copy>}
