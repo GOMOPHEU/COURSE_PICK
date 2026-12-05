@@ -43,7 +43,7 @@ public record PlaceLookupResponse(
         if (arrive == null || depart == null || !"CHECK_HOURS".equals(result.decision())) {
             return null;
         }
-        if ("official".equals(result.source())) {
+        if ("official".equals(result.source()) || "manual_research".equals(result.source())) {
             return OpeningHoursChecker.checkOfficial(result.official(), arrive, depart).name();
         }
         if (result.google() == null) {

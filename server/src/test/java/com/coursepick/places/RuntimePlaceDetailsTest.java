@@ -69,6 +69,27 @@ class RuntimePlaceDetailsTest {
         verify(google, times(2)).fetch("runtime-id");
     }
 
+    @Test
+    void manualResearchDetailsIncludeHoursAndDistinctSource() throws Exception {
+        var service = new PlaceLookupService(mock(GooglePlacesClient.class),
+            Path.of("config/place-mappings.json"), Path.of("config/official-hours.json"));
+        @SuppressWarnings("unchecked")
+        ObjectProvider<PlaceLookupService> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(service);
+        var mvc = MockMvcBuilders.standaloneSetup(new PlacesController(provider, null, null)).build();
+        mvc.perform(get("/places/27558021").param("theme", "culture").param("date", date.toString())
+                .param("arrive", "12:00").param("depart", "13:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.source").value("manual_research"))
+            .andExpect(jsonPath("$.openCheck").value("OPEN"))
+            .andExpect(jsonPath("$.openingHours").value("10:00~18:00"));
+        mvc.perform(get("/places/568711784").param("theme", "history").param("date", date.toString())
+                .param("arrive", "12:00").param("depart", "13:00"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.source").value("manual_research"))
+            .andExpect(jsonPath("$.openingHours").value("상시 개방"));
+    }
+
     private void assertDetails(PlaceLookupService service) throws Exception {
         @SuppressWarnings("unchecked")
         ObjectProvider<PlaceLookupService> provider = mock(ObjectProvider.class);
